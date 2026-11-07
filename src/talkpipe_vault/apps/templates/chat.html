@@ -39,23 +39,27 @@
     <div class="question-box">
         <form id="ask-form">
             <textarea name="message" id="question-input" placeholder="Ask a focused question, like: What did I write about deployment?" rows="3" autofocus>{{ question or '' }}</textarea>
-            {% if keyword_search_enabled %}
-            <label class="keyword-toggle" title="An LLM turns your question into full-text index keywords; matching chunks are added to the context used to answer.">
-                <input type="checkbox" id="use-keyword-search" name="use_keyword_search" value="on"{% if use_keyword_search %} checked{% endif %}>
-                <span>Boost retrieval with keyword search</span>
-            </label>
-            {% endif %}
-            {% if agent_chat_available %}
-            <label class="keyword-toggle" title="An agent runs its own semantic and keyword searches, decides chunk by chunk what is relevant, and the answer is built from just those chunks. Slower than a single retrieval.">
-                <input type="checkbox" id="use-agent" name="use_agent" value="on"{% if use_agent %} checked{% endif %}>
-                <span>Use Agent (let an agent gather the context; slower)</span>
-            </label>
-            <label class="keyword-toggle" title="Lets the agent take up to {{ extra_effort_iterations }} iterations to follow questions that need several lookups. Slower; helps most with models strong at tool calling. Needs Use Agent.">
-                <input type="checkbox" id="use-extra-effort" name="use_extra_effort" value="on"{% if use_extra_effort %} checked{% endif %}{% if not use_agent %} disabled{% endif %}>
-                <span>Extra Effort (more agent iterations for multi-step questions)</span>
-            </label>
-            {% endif %}
-            <button type="submit" id="ask-btn">Ask</button>
+            <div class="ask-controls">
+                <div class="query-options">
+                    {% if keyword_search_enabled %}
+                    <label class="query-option" title="An LLM turns your question into full-text index keywords; matching chunks are added to the context used to answer.">
+                        <input type="checkbox" id="use-keyword-search" name="use_keyword_search" value="on"{% if use_keyword_search %} checked{% endif %}>
+                        <span>Boost retrieval with keyword search</span>
+                    </label>
+                    {% endif %}
+                    {% if agent_chat_available %}
+                    <label class="query-option" title="Let an agent gather the context: it runs its own semantic and keyword searches, decides chunk by chunk what is relevant, and the answer is built from just those chunks. Slower than a single retrieval.">
+                        <input type="checkbox" id="use-agent" name="use_agent" value="on"{% if use_agent %} checked{% endif %}>
+                        <span>Use Agent</span>
+                    </label>
+                    <label class="query-option" title="More agent iterations for multi-step questions: lets the agent take up to {{ extra_effort_iterations }} iterations to follow questions that need several lookups. Slower; helps most with models strong at tool calling. Needs Use Agent.">
+                        <input type="checkbox" id="use-extra-effort" name="use_extra_effort" value="on"{% if use_extra_effort %} checked{% endif %}{% if not use_agent %} disabled{% endif %}>
+                        <span>Extra Effort</span>
+                    </label>
+                    {% endif %}
+                </div>
+                <button type="submit" id="ask-btn">Ask</button>
+            </div>
         </form>
         <p class="ask-hint">Press Enter to ask, or Shift+Enter for a new line.</p>
         {% if not agent_chat_available and agent_unavailable_reason %}
@@ -168,17 +172,18 @@
         font-size: 0.88rem;
         text-align: right;
     }
-    .keyword-toggle {
+    /* The options share the Ask button's row, so they cost no height. */
+    .ask-controls {
         align-items: center;
-        color: #475569;
-        cursor: pointer;
         display: flex;
-        font-size: 0.92rem;
-        gap: 8px;
+        gap: 12px;
+        justify-content: space-between;
     }
-    .keyword-toggle input {
-        accent-color: var(--primary);
-        cursor: pointer;
+    .ask-controls .query-options {
+        flex: 1;
+    }
+    .ask-controls button {
+        flex-shrink: 0;
     }
     .answer-section {
         border-top: 1px solid #eee;

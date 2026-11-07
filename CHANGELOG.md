@@ -2,6 +2,8 @@
 
 ## In Development
 
+- **The search and Ask options take one row instead of a stack.** On the Semantic Search page (**Let an agent select the results**, **Extra Effort**, **Apply custom transform**) and the Ask page (**Boost retrieval with keyword search**, **Use Agent**, **Extra Effort**), each option was a full-width checkbox line between the query and the results, pushing the results down. They are now small toggles in one wrapping row directly under the query box — on Ask, beside the Ask button — and a checked option is highlighted. Their longer explanations moved into the tooltips; the option names, form fields and behaviour are unchanged.
+
 ## 1.3.0 (2026-11-06)
 
 An opt-in plain-search-first agent mode. Requires talkpipe-agents 0.4.0 or later (the judge's structural verdict and the step that judges a call made before the agent).

@@ -11,26 +11,31 @@
         <input type="text" name="query" id="search-input" placeholder="Search your vault. Works best with a full question..." value="{{ query }}" autofocus{% if semantic_search_waiting %} disabled{% endif %}>
         <button type="submit" id="search-btn"{% if semantic_search_waiting %} disabled{% endif %}>Search</button>
     </form>
-    {% if agent_search_available %}
-    <label class="overwrite-option">
-        <input type="checkbox" name="use_agent" value="1" form="search-form"
-               {% if use_agent %}checked{% endif %}>
-        Let an agent select the results (iterative semantic + keyword search; slower)
-    </label>
-    <label class="overwrite-option" title="Lets the agent take up to {{ extra_effort_iterations }} iterations to follow questions that need several lookups. Slower; helps most with models strong at tool calling. Needs the agent option above.">
-        <input type="checkbox" name="use_extra_effort" value="1" form="search-form"
-               {% if use_extra_effort %}checked{% endif %}{% if not use_agent %} disabled{% endif %}>
-        Extra Effort (more agent iterations for multi-step questions)
-    </label>
-    {% elif agent_unavailable_reason %}
-    <p class="search-hint agent-unavailable">Letting an agent select the results is unavailable with the current chat model &mdash; choose one that supports tool calling on the <a href="/settings">Settings</a> page. ({{ agent_unavailable_reason }})</p>
+    {% if agent_search_available or result_filter_active %}
+    <div class="query-options">
+        {% if agent_search_available %}
+        <label class="query-option" title="An agent runs iterative semantic and keyword searches and keeps the chunks it judges relevant. Slower than a single search.">
+            <input type="checkbox" name="use_agent" value="1" form="search-form"
+                   {% if use_agent %}checked{% endif %}>
+            Let an agent select the results
+        </label>
+        <label class="query-option" title="More agent iterations for multi-step questions: lets the agent take up to {{ extra_effort_iterations }} iterations to follow questions that need several lookups. Slower; helps most with models strong at tool calling. Needs Let an agent select the results.">
+            <input type="checkbox" name="use_extra_effort" value="1" form="search-form"
+                   {% if use_extra_effort %}checked{% endif %}{% if not use_agent %} disabled{% endif %}>
+            Extra Effort
+        </label>
+        {% endif %}
+        {% if result_filter_active %}
+        <label class="query-option" title="Apply this vault's retrieval filter to the results.">
+            <input type="checkbox" name="apply_filter" value="1" form="search-form"
+                   {% if apply_filter %}checked{% endif %}>
+            Apply custom transform
+        </label>
+        {% endif %}
+    </div>
     {% endif %}
-    {% if result_filter_active %}
-    <label class="overwrite-option">
-        <input type="checkbox" name="apply_filter" value="1" form="search-form"
-               {% if apply_filter %}checked{% endif %}>
-        Apply custom transform (this vault's retrieval filter)
-    </label>
+    {% if not agent_search_available and agent_unavailable_reason %}
+    <p class="search-hint agent-unavailable">Letting an agent select the results is unavailable with the current chat model &mdash; choose one that supports tool calling on the <a href="/settings">Settings</a> page. ({{ agent_unavailable_reason }})</p>
     {% endif %}
     {% if filter_note %}
     <p class="search-hint filter-note">{{ filter_note }}</p>

@@ -515,6 +515,58 @@
             width: 16px;
         }
 
+        /* Query options (keyword boost, agent, Extra Effort, filter): one
+           wrapping row of small toggles beside the query, so they do not push
+           the results down. The longer explanations are in each title. */
+        .query-options {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 8px;
+        }
+
+        .search-box .query-options {
+            margin-top: 10px;
+        }
+
+        .query-option {
+            align-items: center;
+            background: var(--field-bg);
+            border: 1px solid var(--field-border);
+            border-radius: 999px;
+            color: var(--muted);
+            cursor: pointer;
+            display: inline-flex;
+            font-size: 0.84rem;
+            gap: 6px;
+            padding: 4px 11px 4px 8px;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            white-space: nowrap;
+        }
+
+        .query-option:hover {
+            border-color: #c7cdf8;
+        }
+
+        .query-option:has(input:checked) {
+            background: #eef0fd;
+            border-color: var(--primary);
+            color: var(--primary-dark);
+        }
+
+        .query-option:has(input:disabled) {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .query-option input[type="checkbox"] {
+            accent-color: var(--primary);
+            cursor: inherit;
+            height: 14px;
+            margin: 0;
+            width: 14px;
+        }
+
         /* ---------- Result cards ---------- */
         .result-card {
             background: var(--panel);

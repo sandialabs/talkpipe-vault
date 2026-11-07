@@ -2604,6 +2604,44 @@ def test_chat_extra_effort_is_greyed_out_until_use_agent_is_checked(monkeypatch)
     assert "up to 16 iterations" in text
 
 
+def _query_options_row(page):
+    """The markup of the page's one row of query options."""
+    start = page.index('<div class="query-options">')
+    return page[start : page.index("</div>", start)]
+
+
+def test_chat_options_share_one_row_with_the_ask_button(monkeypatch):
+    # The options sit in one wrapping row beside the Ask button rather than
+    # stacked between the question and the answer.
+    monkeypatch.setattr(query, "_refresh_pipelines", lambda force=False: None)
+    monkeypatch.setattr(query, "_update_document_counts", lambda vault_path: None)
+    app_state._state.keyword_search_enabled = True
+    app_state._state.agent_chat_pipeline = _agent_chat_outcome
+    client = TestClient(query.app)
+
+    page = client.get("/chat").text
+    row = _query_options_row(page)
+    for box in ("use-keyword-search", "use-agent", "use-extra-effort"):
+        assert f'id="{box}"' in row
+    assert page.count('class="query-option"') == 3
+    controls = page[page.index('<div class="ask-controls">') :]
+    assert controls.index(row) < controls.index('id="ask-btn"')
+    # The long explanations moved into the tooltips.
+    assert "let an agent gather the context; slower" not in page
+
+
+def test_search_options_share_one_row(monkeypatch):
+    monkeypatch.setattr(query, "_refresh_pipelines", lambda force=False: None)
+    monkeypatch.setattr(query, "_update_document_counts", lambda vault_path: None)
+    app_state._state.agent_search_pipeline = _agent_outcome
+    app_state._state.result_filter_active = True
+    client = TestClient(query.app)
+
+    row = _query_options_row(client.get("/search").text)
+    for box in ("use_agent", "use_extra_effort", "apply_filter"):
+        assert f'name="{box}"' in row
+
+
 def test_chat_extra_effort_runs_the_raised_cap_agent_only_with_use_agent(monkeypatch):
     monkeypatch.setattr(query, "_refresh_pipelines", lambda force=False: None)
     monkeypatch.setattr(query, "_update_document_counts", lambda vault_path: None)
