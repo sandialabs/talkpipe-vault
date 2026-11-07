@@ -39,6 +39,7 @@ from talkpipe_vault.apps import state as app_state
 from talkpipe_vault.pipelines import (
     config,
     diagnostics,
+    folder_index,
     retrieval_filter,
     vault_metadata,
 )
@@ -373,12 +374,17 @@ class VaultService:
         search just finds nothing, which looks like the documents were never
         indexed. Checked before each operation that would recreate it, while
         the in-memory chunk count still remembers what was there.
+
+        A folder's index counts its keyword chunks before the first vectors
+        are written, so until then it has no ``docs.lance`` to lose.
         """
         state = self.state
         if not state.vault_path or state.shingled_chunks_count <= 0:
             return ""
         vault = Path(state.vault_path)
         if (vault / "docs.lance").exists():
+            return ""
+        if vault.exists() and not folder_index.vectors_started(vault):
             return ""
         what = "is no longer on disk" if not vault.exists() else "has lost its index"
         return (

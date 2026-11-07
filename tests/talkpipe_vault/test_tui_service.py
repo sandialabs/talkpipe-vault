@@ -6,6 +6,7 @@ are in-process) and stub the LLM for Ask, mirroring the web-app tests.
 
 import json
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -697,6 +698,26 @@ def test_vault_deleted_underneath_is_reported_not_recreated(sample_vault, tmp_pa
     assert "Ctrl+R" in outcome["error"]
 
 
+def test_folder_index_without_vectors_yet_is_not_reported_gone(tmp_path):
+    # Keyword chunks are counted before the first vectors create docs.lance.
+    from talkpipe_vault.pipelines import folder_index
+
+    index = tmp_path / "notes" / ".tpvault"
+    index.mkdir(parents=True)
+    status = index / folder_index.STATUS_FILENAME
+    status.write_text(json.dumps({"files_keyword": 1, "files_embedded": 0}))
+    service = VaultService()
+    service.state.vault_path = str(index)
+    service.state.shingled_chunks_count = 1
+    assert service.vault_gone_note() == ""
+    # Once vectors were written, a missing docs table is a lost index.
+    status.write_text(json.dumps({"files_keyword": 1, "files_embedded": 1}))
+    assert "has lost its index" in service.vault_gone_note()
+    # And a deleted index is gone whatever its last status said.
+    shutil.rmtree(index)
+    assert "no longer on disk" in service.vault_gone_note()
+
+
 def test_semantic_search_waits_for_a_folders_first_vectors(tmp_path, monkeypatch):
     from talkpipe_vault.pipelines import folder_index
     from talkpipe_vault.tui.service import SEMANTIC_SEARCH_WAITING
@@ -719,7 +740,9 @@ def test_ask_says_indexing_just_started(tmp_path, monkeypatch):
     (docs / "a.md").write_text("# Lighthouse\n\nThe keeper logged a storm.\n")
     service = VaultService()
     assert service.startup(str(docs))["ok"]
-    monkeypatch.setattr(query, "ask_waiting", lambda state: folder_mode.ASK_WAITING)
+    monkeypatch.setattr(
+        folder_mode, "ask_waiting", lambda state: folder_mode.ASK_WAITING
+    )
     outcome = service.ask("What did the keeper log?")
     assert outcome["ok"]
     assert outcome["answer"] == folder_mode.ASK_WAITING
