@@ -37,8 +37,10 @@ from talkpipe_vault.apps.pipelines import (
 from talkpipe_vault.apps.state import AppState, _existing_non_vault_entries, _state
 from talkpipe_vault.apps.vault_store import (
     _build_whoosh_index,
+    _delete_docs_rows,
     _indexed_source_paths,
     _iter_lancedb_docs_for_whoosh,
+    _row_ids_by_source,
 )
 from talkpipe_vault.pipelines import folder_index, retrieval_filter, vault_metadata
 from talkpipe_vault.pipelines.config import (
@@ -292,12 +294,26 @@ def index_documents_into_vault(
     per-vault embedding dimension is passed as the expected dimension, driver
     errors are reworded against the web UI (Settings page, Overwrite
     checkbox), and the embedding config is recorded to vault_metadata.json.
+    Without overwrite, a file the vault already holds is replaced: its
+    earlier chunks are deleted once the run has stored it again.
     Returns (indexed_chunks, skipped_chunks). The optional progress callback
     receives (chunks_done, files_done, current_source_path) as chunks flow
     through the pipeline.
     """
     ensure_supported_vault_layout(vault_path)
     recorded = None if overwrite else vault_metadata.load_embedding_config(vault_path)
+    # The driver gives every chunk a fresh random id, so adding a file the
+    # vault already holds would store it twice. Its earlier rows are noted
+    # here and deleted after the run, only for the files the run stored.
+    earlier_rows = {} if overwrite else _row_ids_by_source(vault_path)
+    stored_sources: set[str] = set()
+
+    def track(chunks: int, files_done: int, current: str) -> None:
+        if current:
+            stored_sources.add(current)
+        if progress is not None:
+            progress(chunks, files_done, current)
+
     try:
         result = build_rag_database(
             source_pattern,
@@ -311,7 +327,7 @@ def index_documents_into_vault(
             overwrite=overwrite,
             batch_size=25,
             expected_dimension=(recorded or {}).get("dimension"),
-            progress=progress,
+            progress=track,
         )
     except EmbeddingDimensionMismatchError as exc:
         recorded = recorded or {}
@@ -331,6 +347,13 @@ def index_documents_into_vault(
         ) from exc
     except RagIngestError as exc:
         raise RuntimeError(f"Nothing was indexed: {exc}") from exc
+    replaced = [
+        row_id
+        for source in {os.path.realpath(path) for path in stored_sources}
+        for row_id in earlier_rows.get(source, [])
+    ]
+    if replaced:
+        _delete_docs_rows(vault_path, replaced)
     if result.chunks_indexed > 0:
         _record_vault_embedding_config(
             vault_path, embedding_source, embedding_model, result.dimension

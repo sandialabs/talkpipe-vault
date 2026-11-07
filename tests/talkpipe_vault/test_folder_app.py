@@ -466,6 +466,52 @@ def test_named_vault_from_one_folder_offers_the_folder(client, docs, tmp_path):
     assert "Search the folder instead" in page
 
 
+def test_reindexing_a_folder_without_overwrite_replaces_its_files(docs, tmp_path):
+    from talkpipe_vault.apps import vault_store
+
+    def chunks_by_file(vault):
+        counts: dict[str, int] = {}
+        for row in vault_store._load_docs_rows(str(vault)):
+            doc = vault_store._extract_document_record(row)
+            name = Path(doc["source"]).name
+            counts[name] = counts.get(name, 0) + 1
+        return counts
+
+    vault = _named_vault(tmp_path, docs)
+    first = chunks_by_file(vault)
+    assert set(first) == {"lighthouse.txt", "garden.md"}
+    # A file added to the folder, one edited, and the folder indexed again
+    # (spelled differently) into the same vault without Overwrite.
+    (docs / "new.txt").write_text("Shipping forecast for the northern reef.\n")
+    (docs / "sub" / "garden.md").write_text("Garden journal, rewritten. " * 200 + "\n")
+    vaults.index_documents_into_vault(
+        str(vault),
+        str(docs) + "/./**/*",
+        embedding_model="fake",
+        embedding_source=FAKE_EMBEDDING_SOURCE,
+    )
+    second = chunks_by_file(vault)
+    assert second["lighthouse.txt"] == first["lighthouse.txt"]
+    assert second["new.txt"] == 1
+    assert second["garden.md"] > first["garden.md"]
+    contents = [
+        vault_store._extract_document_record(row)["content"]
+        for row in vault_store._load_docs_rows(str(vault))
+    ]
+    assert not any("basil" in content for content in contents)
+    # A different folder added to the vault leaves the first one alone.
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "lighthouse.txt").write_text("A different lighthouse, inland.\n")
+    vaults.index_documents_into_vault(
+        str(vault),
+        str(other / "**" / "*"),
+        embedding_model="fake",
+        embedding_source=FAKE_EMBEDDING_SOURCE,
+    )
+    assert chunks_by_file(vault)["lighthouse.txt"] == 2 * first["lighthouse.txt"]
+
+
 def test_a_second_run_on_the_same_named_vault_is_refused(tmp_path, docs):
     import filelock
 

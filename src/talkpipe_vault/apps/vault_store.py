@@ -188,6 +188,38 @@ def _indexed_source_paths(vault_path: str) -> set[str]:
     return source_paths
 
 
+def _row_ids_by_source(vault_path: str) -> dict[str, list[str]]:
+    """Map each source file in the docs table (realpath) to its rows' ids.
+
+    A vault with no docs table yet maps nothing.
+    """
+    by_source: dict[str, list[str]] = {}
+    try:
+        for row in _load_docs_rows(vault_path):
+            source = str(_extract_document_record(row).get("source") or "")
+            if source and row.get("id"):
+                by_source.setdefault(os.path.realpath(source), []).append(
+                    str(row["id"])
+                )
+    except ValueError:  # no docs table
+        return {}
+    return by_source
+
+
+def _delete_docs_rows(vault_path: str, row_ids: list[str]) -> None:
+    """Delete the given rows from the vault's docs table."""
+    # LanceDBDocumentStore has no public delete; see FolderIndex._docs_table.
+    table, _ = LanceDBDocumentStore(
+        path=get_vector_db_path(vault_path), table_name=DEFAULT_VECTOR_TABLE_NAME
+    )._get_table()
+    for start in range(0, len(row_ids), 200):
+        quoted = ", ".join(
+            "'" + row_id.replace("'", "''") + "'"
+            for row_id in row_ids[start : start + 200]
+        )
+        table.delete(f"id IN ({quoted})")
+
+
 def _resolve_indexed_source_file(vault_path: str, key: str) -> Path | None:
     """Resolve a result lookup key (row id or indexed path) to its source file.
 
