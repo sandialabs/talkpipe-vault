@@ -670,7 +670,7 @@ async def test_confirm_dialog_focuses_cancel_so_enter_is_safe(tmp_path):
         assert victim.is_dir()
 
 
-async def test_overwrite_unticks_and_summary_explains_duplicates(tmp_path):
+async def test_overwrite_unticks_and_reindexing_does_not_duplicate(tmp_path):
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "note.txt").write_text("Terminal interfaces are useful over ssh. " * 8)
@@ -680,19 +680,17 @@ async def test_overwrite_unticks_and_summary_explains_duplicates(tmp_path):
         app.query_one("#source-path", Input).value = str(docs)
         app.query_one("#vault-path", Input).value = str(tmp_path / "vault")
         await _index_and_wait(app, pilot)
-        first = _text(app.query_one("#index-progress", Static))
-        assert "Overwrite was off" not in first
-        # Same folder again without Overwrite: the summary says the old chunks stayed.
+        chunks = app.service.status()["chunks"]
+        assert chunks > 0
+        # Same folder again without Overwrite: its file is replaced, not added.
         await _index_and_wait(app, pilot)
         second = _text(app.query_one("#index-progress", Static))
-        assert "Overwrite was off" in second
-        assert "twice" in second
+        assert f"The vault now holds {chunks} chunk(s)." in second
+        assert "twice" not in second
         # A replace run unticks the box afterwards.
         app.query_one("#overwrite", Checkbox).value = True
         await _index_and_wait(app, pilot)
-        assert "Overwrite was off" not in _text(
-            app.query_one("#index-progress", Static)
-        )
+        assert app.service.status()["chunks"] == chunks
         assert app.query_one("#overwrite", Checkbox).value is False
 
 

@@ -377,6 +377,7 @@
                 <input type="checkbox" name="overwrite" value="true"
                        {% if pending_overwrite %}checked{% endif %}>
                 Overwrite: replace the vault's existing index instead of adding to it
+                (without it, files the vault already holds are re-indexed in place)
             </label>
             <button type="submit" id="index-btn">
                 {% if vault_path %}Index Documents{% else %}Create Vault &amp; Index{% endif %}

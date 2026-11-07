@@ -141,8 +141,9 @@ reference. The module form is `python -m talkpipe_vault.tui`.
   `F3`/`F4` or `Shift+Tab` return to the query field. Long chunk text scrolls
   once you `Tab` into its pane.
 - **Named vaults.** **Index documents** adds to the open vault; tick
-  **Overwrite existing index** to replace it (re-indexing the same folder
-  without it duplicates every chunk, and the summary says so). Indexing a
+  **Overwrite existing index** to replace it. Without it, a file the vault
+  already holds is replaced rather than added twice, so re-indexing a folder
+  picks up new and edited files. Indexing a
   named vault never updates its full-text index: the header shows "keywords
   out of date" until you rebuild it on the Keywords tab. Folders keep both
   their indexes current on their own.

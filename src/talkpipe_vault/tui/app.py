@@ -88,8 +88,8 @@ embedding model); Open selected, or Enter, on a closed folder or one searched \
 before searches it again; Retrieval filter edits the filter script of the one \
 open folder (or of the open named vault). Named vaults (advanced): open/create a \
 vault, index documents, recent vaults. Index documents adds to the open vault; tick \
-"Overwrite existing index" to replace it (re-indexing the same folder without it duplicates \
-chunks). Enter in either path field runs Index documents. Adding documents \
+"Overwrite existing index" to replace it (without it, files the vault already holds are \
+re-indexed in place). Enter in either path field runs Index documents. Adding documents \
 does not update the full-text index — rebuild it on the Keywords tab. \
 Recent vaults: a click or Up/Down selects; Enter or a double click opens; \
 Open/Delete selected act on the selection.
@@ -875,8 +875,6 @@ class VaultApp(App[None]):
         self._as_vault = as_vault
         self._index_timer: Any = None
         self._index_message = ""
-        self._index_previous_chunks = 0
-        self._index_overwrite = False
         # Matched files the last run found no readable content in.
         self._index_skipped_files = 0
         self._fulltext_timer: Any = None
@@ -1501,9 +1499,8 @@ class VaultApp(App[None]):
     def _report_vault_total(self) -> None:
         """Append the vault's chunk count to the indexing summary.
 
-        The summary counts only the chunks this run added; without the total,
-        indexing a folder twice (Overwrite unticked) looks like nothing changed
-        while every search returns duplicates.
+        The summary counts only the chunks this run stored; the total shows
+        what the vault holds afterwards.
         """
         status = self.service.status()
         chunks = status["chunks"]
@@ -1518,12 +1515,6 @@ class VaultApp(App[None]):
             message += (
                 " The full-text index does not include this run — rebuild it on "
                 "the Keywords tab (F4) for keyword search and the Ask boost."
-            )
-        if not self._index_overwrite and self._index_previous_chunks:
-            message += (
-                f" Overwrite was off, so the {self._index_previous_chunks} chunk(s) "
-                "already in the vault were kept — any file indexed before is now "
-                "in it twice; tick Overwrite existing index to replace the index."
             )
         self.query_one("#index-progress", Static).update(message)
 
@@ -1641,10 +1632,6 @@ class VaultApp(App[None]):
                     "Enter a folder or glob pattern to index.", severity="warning"
                 )
             return
-        status = self.service.status()
-        self._index_previous_chunks = (
-            status["chunks"] if status["vault_path"] == vault else 0
-        )
         self._start_indexing(source, vault, overwrite, confirm=False)
 
     @work(thread=True, exclusive=True, group="index-start")
@@ -1673,7 +1660,6 @@ class VaultApp(App[None]):
         self._load_recent_vaults()
         progress = self.query_one("#index-progress", Static)
         if outcome["ok"]:
-            self._index_overwrite = overwrite
             self._index_skipped_files = 0
             progress.update(outcome["message"] or "Indexing started…")
             self._index_timer = self.set_interval(1.0, self._poll_index)
@@ -2140,9 +2126,9 @@ class VaultApp(App[None]):
             ConfirmScreen(
                 "Quit while indexing?",
                 f"vault-tui is still {work_in_progress}. Quitting now stops it "
-                "part-way: the vault keeps the chunks written so far, and a "
-                "later run without Overwrite would add those files twice. Quit "
-                "anyway?",
+                "part-way: the vault keeps the chunks written so far, so some "
+                "files may be in it only in part, or twice, until the same "
+                "documents are indexed again. Quit anyway?",
                 confirm_label="Quit",
             ),
             decided,
