@@ -3,6 +3,7 @@
 ## In Development
 
 - **The search and Ask options take one row instead of a stack.** On the Semantic Search page (**Let an agent select the results**, **Extra Effort**, **Apply custom transform**) and the Ask page (**Boost retrieval with keyword search**, **Use Agent**, **Extra Effort**), each option was a full-width checkbox line between the query and the results, pushing the results down. They are now small toggles in one wrapping row directly under the query box — on Ask, beside the Ask button — and a checked option is highlighted. Their longer explanations moved into the tooltips; the option names, form fields and behaviour are unchanged.
+- **Terminal interface: Ask on a folder still being indexed no longer says its index was lost.** Between a folder's first keyword-indexed file and its first embedded one, the folder's index holds keyword chunks but no vector table yet, and the Ask, Semantic Search and Keyword Search tabs took that for a vault whose index had vanished ("… has lost its index — its 1 indexed chunk(s) are gone"). Ask now answers from the keyword matches, or says indexing has only just started, as the web interface does; a folder index that had vectors and lost them, or was deleted, is still reported.
 
 ## 1.3.0 (2026-11-06)
 
