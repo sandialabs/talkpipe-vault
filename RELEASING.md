@@ -206,8 +206,13 @@ A hotfix differs from the steps above in these points and no others:
 5. **Merge, tag, publish.** Only then is `stable` advanced, to the same
    commit on both hosts. The tag goes on that commit on `stable` rather than
    on `master`, and the GitHub release is published as in step 6.
-6. **Afterwards** `stable` is merged back into `master` through a merge
-   request, so `master` carries the tag and the floors.
+6. **Afterwards**, as part of the same hotfix, the agent merges `stable`
+   back into `master` through a merge request on Gitea, so `master` carries
+   the tag and the floors. When CI passes on the merged `master` there, it
+   pushes `master` to GitHub and checks CI there as well. It stops for a
+   person if the merge conflicts anywhere other than the changelog, the
+   lock file or a dependency floor, if GitHub's `master` holds commits that
+   Gitea's does not, or if CI fails.
 
 The agent stops and hands the release to a person as soon as one of the
 conditions fails, CI fails for a reason that is not an infrastructure fault,
