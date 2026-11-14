@@ -67,7 +67,7 @@ not match the index.
 ### `vault-server`
 
 ```bash
-vault-server [~/notes | ~/my-vault] [--dir FOLDER ...] [--as-vault] [--resume] [--host 0.0.0.0] [--port 8002] [--show-source-paths] [--no-browser]
+vault-server [~/notes | ~/my-vault] [--dir FOLDER ...] [--as-vault] [--resume] [--host 0.0.0.0] [--port 8002] [--show-source-paths] [--no-browser] [-v | -vv]
 ```
 
 - The path is optional; without it the app reopens the folders the last
@@ -92,6 +92,9 @@ vault-server [~/notes | ~/my-vault] [--dir FOLDER ...] [--as-vault] [--resume] [
   file by its index entry without exposing the path.
 - `--no-browser` skips opening a browser on startup (headless servers,
   services, containers).
+- `-v` shows indexing progress on the console as a dot per chunk read;
+  `-vv` also prints each file's path as it is read. Without either, indexing
+  prints nothing there (the interface shows the progress).
 
 The app module can also be run directly with the same options:
 

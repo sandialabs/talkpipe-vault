@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from talkpipe_vault.apps import access_control, query, user_settings, vault_server
+from talkpipe_vault.pipelines import folder_index
 
 _REAL_RUNNING_INSTANCE_URL = query._running_instance_url
 
@@ -519,3 +520,18 @@ def test_packaged_icons_ship_next_to_the_favicon():
     assert (static / "favicon.svg").is_file()
     assert (static / "icon-256.png").is_file()
     assert (static / "icon.ico").is_file()
+
+
+@pytest.mark.parametrize(
+    ("flags", "verbosity"), [([], 0), (["-v"], 1), (["-vv"], 2), (["-v", "-v"], 2)]
+)
+def test_vault_server_verbose_flags_set_the_indexing_verbosity(
+    monkeypatch, flags, verbosity
+):
+    monkeypatch.setattr(vault_server, "run_app", lambda **k: None)
+    monkeypatch.setattr(folder_index, "console_verbosity", 0)
+    monkeypatch.setattr("sys.argv", ["vault-server", "--no-browser", *flags])
+
+    vault_server.main()
+
+    assert folder_index.console_verbosity == verbosity

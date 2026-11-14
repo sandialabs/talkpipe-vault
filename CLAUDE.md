@@ -71,7 +71,10 @@ src/talkpipe_vault/
 
 ## The Web Application (primary user path)
 
-`vault-server [folder|vault_path] [--dir FOLDER ...] [--as-vault] [--resume] [--host] [--port] [--show-source-paths] [--no-browser]` —
+`vault-server [folder|vault_path] [--dir FOLDER ...] [--as-vault] [--resume] [--host] [--port] [--show-source-paths] [--no-browser] [-v|-vv]` —
+`-v` / `-vv` set `folder_index.console_verbosity` (indexing prints nothing by default; `-v` a dot
+per chunk, `-vv` each file's path too — `folder_index.document_processor` is the one place that
+reads it, for folder mode and named vaults alike);
 `--resume` opens the most recently used vault (fallback: vault_path); the vault path is
 optional; without it the last session's folders reopen, else the UI starts on the
 Vaults & Documents page.

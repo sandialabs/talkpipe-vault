@@ -205,6 +205,22 @@ def test_indexing_prints_nothing(docs, vault_home, fake_embedder, capsys):
     assert capsys.readouterr().out == ""
 
 
+@pytest.mark.parametrize(
+    ("verbosity", "paths_shown"), [(1, False), (2, True)], ids=["-v", "-vv"]
+)
+def test_console_verbosity_shows_dots_then_paths(
+    docs, vault_home, fake_embedder, capsys, monkeypatch, verbosity, paths_shown
+):
+    # vault-server -v: a dot per chunk; -vv: each file's path as well.
+    monkeypatch.setattr(folder_index, "console_verbosity", verbosity)
+    folder = _open(docs)
+    assert folder_index.index_folder_now(folder)["files_embedded"] == 2
+    shown = capsys.readouterr()
+    assert set(shown.err) == {"."}
+    assert (str(docs / "alpha.txt") in shown.out) is paths_shown
+    assert paths_shown or shown.out == ""
+
+
 def test_index_dir_is_never_indexed_and_hidden_dirs_are_skipped(
     docs, vault_home, fake_embedder
 ):

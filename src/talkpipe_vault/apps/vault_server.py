@@ -15,6 +15,7 @@ from talkpipe_vault import memtune
 from talkpipe_vault.apps import access_control, user_settings
 from talkpipe_vault.apps.folders import is_documents_folder, startup_folders
 from talkpipe_vault.apps.query import _port_in_use, _running_instance_url, run_app
+from talkpipe_vault.pipelines import folder_index
 from talkpipe_vault.pipelines.config import ensure_supported_vault_layout
 
 configure_logger("root:ERROR")
@@ -177,8 +178,20 @@ def main() -> None:
             "path, the last session's folders reopen even without --resume."
         ),
     )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="count",
+        default=0,
+        help=(
+            "Show indexing progress on the console: -v prints a dot per "
+            "chunk read, -vv also prints each file's path. Nothing is "
+            "printed by default."
+        ),
+    )
 
     args = parser.parse_args()
+    folder_index.console_verbosity = args.verbose
 
     # A second launch (a launcher clicked again, say) should not
     # fail: if this application already serves the port, just open it.

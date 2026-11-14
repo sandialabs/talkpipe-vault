@@ -42,6 +42,7 @@ from typing import Annotated, Any
 
 import filelock
 from talkpipe import register_segment, register_source, segment, source
+from talkpipe.pipe.debug import progressTicks
 from talkpipe.pipelines.vector_databases import (
     EmbeddingDimensionMismatchError,
     ProcessDocumentsSegment,
@@ -95,6 +96,27 @@ HEARTBEAT_SECONDS = 5.0
 # taken over automatically, since the kernel releases the lock of a dead one.
 STALLED_SECONDS = 300.0
 VECTOR_RETRY_MAX_SECONDS = 300.0
+
+console_verbosity = 0
+"""What indexing shows on the console: 0 nothing, 1 a dot per chunk, 2 each
+file's path as well. Set by ``vault-server -v`` / ``-vv``."""
+
+
+def document_processor(chunk_size: int, shingle_size: int, overlap: int) -> Any:
+    """talkpipe's document processor, as loud as ``console_verbosity`` asks.
+
+    Takes file patterns and yields chunk dicts, like ``ProcessDocumentsSegment``.
+    """
+    processor = ProcessDocumentsSegment(
+        chunk_size=chunk_size,
+        shingle_size=shingle_size,
+        overlap=overlap,
+        # Unquiet, talkpipe prints paths and dots together.
+        quiet=console_verbosity < 2,
+    )
+    if console_verbosity == 1:
+        return processor | progressTicks(tick=".", tick_count=1, eol_count=50)
+    return processor
 
 
 def file_key(relpath: str) -> str:
@@ -362,12 +384,7 @@ class FolderIndex:
         rows = self.manifest.files_in_state("pending", limit)
         if not rows:
             return 0
-        processor = ProcessDocumentsSegment(
-            chunk_size=self.chunk_size,
-            shingle_size=self.shingle_size,
-            overlap=self.overlap,
-            quiet=True,
-        )
+        processor = document_processor(self.chunk_size, self.shingle_size, self.overlap)
         indexed: list[tuple[str, int, int, int, str]] = []
         failed: list[tuple[str, str, int, int]] = []
         gone: list[str] = []

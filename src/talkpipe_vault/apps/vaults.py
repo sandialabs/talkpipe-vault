@@ -315,8 +315,18 @@ def index_documents_into_vault(
             progress(chunks, files_done, current)
 
     try:
+        # Progress reaches the interfaces through the callback, so the
+        # console shows only what vault-server's -v / -vv asked for. The
+        # driver prints paths and dots together or not at all; for dots
+        # alone (-v) it is handed the chunks of the vault's own processor.
+        dots_only = folder_index.console_verbosity == 1
         result = build_rag_database(
-            source_pattern,
+            None if dots_only else source_pattern,
+            chunks=folder_index.document_processor(
+                chunk_size, shingle_size, shingle_overlap
+            ).transform([source_pattern])
+            if dots_only
+            else None,
             path=get_vector_db_path(vault_path),
             embedding_model=embedding_model,
             embedding_source=embedding_source,
@@ -328,10 +338,7 @@ def index_documents_into_vault(
             batch_size=25,
             expected_dimension=(recorded or {}).get("dimension"),
             progress=track,
-            # Progress reaches the interfaces through the callback; the
-            # driver's printed file paths and dots would only clutter the
-            # server's console.
-            quiet=True,
+            quiet=folder_index.console_verbosity < 2,
         )
     except EmbeddingDimensionMismatchError as exc:
         recorded = recorded or {}

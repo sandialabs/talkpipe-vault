@@ -20,7 +20,7 @@ from talkpipe_vault.apps import (
 )
 from talkpipe_vault.apps import results as result_views
 from talkpipe_vault.apps import state as app_state
-from talkpipe_vault.pipelines import retrieval_filter
+from talkpipe_vault.pipelines import folder_index, retrieval_filter
 from talkpipe_vault.pipelines.config import FOLDER_INDEX_DIRNAME
 from tests.conftest import FAKE_EMBEDDING_SOURCE
 
@@ -464,6 +464,21 @@ def test_indexing_a_named_vault_prints_nothing(docs, tmp_path, capsys):
     vault = _named_vault(tmp_path, docs)
     assert capsys.readouterr().out == ""
     assert (vault / "vault_metadata.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("verbosity", "paths_shown"), [(1, False), (2, True)], ids=["-v", "-vv"]
+)
+def test_indexing_a_named_vault_shows_what_the_verbosity_asks(
+    docs, tmp_path, capsys, monkeypatch, verbosity, paths_shown
+):
+    # vault-server -v: a dot per chunk; -vv: each file's path as well.
+    monkeypatch.setattr(folder_index, "console_verbosity", verbosity)
+    _named_vault(tmp_path, docs)
+    shown = capsys.readouterr()
+    assert set(shown.err) == {"."}
+    assert any(str(docs) in line for line in shown.out.splitlines()) is paths_shown
+    assert paths_shown or shown.out == ""
 
 
 def test_named_vault_from_one_folder_offers_the_folder(client, docs, tmp_path):
