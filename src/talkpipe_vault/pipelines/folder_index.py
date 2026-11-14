@@ -366,6 +366,7 @@ class FolderIndex:
             chunk_size=self.chunk_size,
             shingle_size=self.shingle_size,
             overlap=self.overlap,
+            quiet=True,
         )
         indexed: list[tuple[str, int, int, int, str]] = []
         failed: list[tuple[str, str, int, int]] = []
@@ -478,6 +479,7 @@ class FolderIndex:
                 expected_dimension=recorded.get("dimension"),
                 preflight=self._needs_preflight,
                 chunks=chunks,
+                quiet=True,
             )
         except EmbeddingDimensionMismatchError as exc:
             self.vectors_paused = True

@@ -458,6 +458,14 @@ def _named_vault(tmp_path, docs):
     return vault
 
 
+def test_indexing_a_named_vault_prints_nothing(docs, tmp_path, capsys):
+    # Progress reaches the interfaces through the callback; talkpipe's
+    # printed paths and dots would only clutter vault-server's console.
+    vault = _named_vault(tmp_path, docs)
+    assert capsys.readouterr().out == ""
+    assert (vault / "vault_metadata.json").exists()
+
+
 def test_named_vault_from_one_folder_offers_the_folder(client, docs, tmp_path):
     vault = _named_vault(tmp_path, docs)
     pipelines.init_pipelines(str(vault))

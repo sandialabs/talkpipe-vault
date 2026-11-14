@@ -47,6 +47,16 @@ def test_indexes_a_folder_and_summarizes_it(docs, fake_embedder, capsys):
     assert (recorded["source"], recorded["model"]) == (FAKE_EMBEDDING_SOURCE, "fake")
 
 
+def test_only_the_summary_reaches_the_console(docs, fake_embedder, capsys):
+    # Nothing is redirected: the indexer itself is quiet, so stderr stays
+    # free for real errors.
+    vault_index.main([str(docs), "--embedding-source", FAKE_EMBEDDING_SOURCE])
+    captured = capsys.readouterr()
+    assert captured.out.count("\n") == 1
+    assert captured.out.startswith(f"{docs.resolve()}: 2 files")
+    assert captured.err == ""
+
+
 def test_keywords_only_and_json_output(docs, fake_embedder, capsys):
     code = vault_index.main([str(docs), "--keywords-only", "--json"])
     status = json.loads(capsys.readouterr().out)

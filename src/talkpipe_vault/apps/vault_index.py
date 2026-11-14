@@ -8,7 +8,6 @@ first and then vectors, and ``vault-server`` or ``vault-tui`` can open it.
 """
 
 import argparse
-import contextlib
 import json
 import os
 import sys
@@ -132,7 +131,13 @@ def main(argv: list[str] | None = None) -> int:
         "-v", "--verbose", action="store_true", help="Show indexing log messages"
     )
     args = parser.parse_args(argv)
-    configure_logger("root:INFO" if args.verbose else "root:ERROR")
+    # talkpipe logs each file it reads at DEBUG (it no longer prints them
+    # when the indexer asks it to be quiet); --verbose shows them.
+    configure_logger(
+        "root:INFO,talkpipe.pipelines.vector_databases:DEBUG"
+        if args.verbose
+        else "root:ERROR"
+    )
     if not args.verbose:
         # The first run downloads the default embedder; its progress bar is
         # noise in a log.
@@ -151,33 +156,17 @@ def main(argv: list[str] | None = None) -> int:
     index = compiler.compile(script)
 
     failed = False
-    out, err = sys.stdout, sys.stderr
-    # talkpipe's document processor prints each file name and progress dots
-    # as it goes; without --verbose only this command's own lines are shown.
-    # Log messages keep their stream: the handler was bound above.
-    quiet = contextlib.ExitStack()
-    if not args.verbose:
-        sink = quiet.enter_context(open(os.devnull, "w"))  # noqa: SIM115
-        quiet.enter_context(contextlib.redirect_stdout(sink))
-        quiet.enter_context(contextlib.redirect_stderr(sink))
     try:
-        with quiet:
-            for status in index(args.folders):
-                print(
-                    json.dumps(status) if args.json else summarize(status),
-                    file=out,
-                    flush=True,
-                )
-                failed = failed or bool(
-                    status["role"] != "writer"
-                    or status["error"]
-                    or status["vector_error"]
-                )
+        for status in index(args.folders):
+            print(json.dumps(status) if args.json else summarize(status), flush=True)
+            failed = failed or bool(
+                status["role"] != "writer" or status["error"] or status["vector_error"]
+            )
     except FileNotFoundError as exc:
-        print(f"error: {exc}", file=err)
+        print(f"error: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
-        print("Interrupted; the next run resumes where this one stopped.", file=out)
+        print("Interrupted; the next run resumes where this one stopped.")
         return 130
     return 1 if failed else 0
 

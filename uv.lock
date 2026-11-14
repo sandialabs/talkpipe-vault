@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.11.4"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -1463,8 +1463,8 @@ name = "httpcore2"
 version = "2.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11", marker = "sys_platform != 'emscripten'" },
-    { name = "truststore", marker = "sys_platform != 'emscripten'" },
+    { name = "h11" },
+    { name = "truststore" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/be/ad/f4f0e57345f1870f3e8cb624e058d7eca6e5a27d33bcc3311d9b618734cd/httpcore2-2.12.0.tar.gz", hash = "sha256:9293522bba0aa7c4c8e9e3f040c16575bd8868e155a77fa30c7a9085a5eae648", size = 67548, upload-time = "2026-08-18T13:22:08.211Z" }
 wheels = [
@@ -4214,7 +4214,7 @@ resolution-markers = [
     "python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7a/97/5a3609c4f8d58b039179648e62dd220f89864f56f7357f5d4f45c29eb2cc/scipy-1.17.1.tar.gz", hash = "sha256:95d8e012d8cb8816c226aef832200b1d45109ed4464303e997c5b13122b297c0", size = 30573822, upload-time = "2026-02-23T00:26:24.851Z" }
 wheels = [
@@ -4299,7 +4299,7 @@ resolution-markers = [
     "python_full_version == '3.12.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7e/74/66de6258867beb2ef08f35f9f2ac017a52cacd5081714d239ff1a442d458/scipy-1.18.1.tar.gz", hash = "sha256:52c4b7422442aba924d03ad4019852b08a92e64ea187b933135687bfe2747307", size = 30781235, upload-time = "2026-08-21T23:28:50.599Z" }
 wheels = [
@@ -4471,7 +4471,7 @@ ollama = [
 
 [[package]]
 name = "talkpipe"
-version = "1.2.0"
+version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -4498,9 +4498,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "whoosh" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c8/67/972448bab64e8c175bde7d04b340e1e292dbd321702d23199b884c16ad93/talkpipe-1.2.0.tar.gz", hash = "sha256:b0f507d6da06114d867918efd040d38deb9f5eeab598beb6fe35345c64914c12", size = 29475711, upload-time = "2026-10-24T21:25:01.011Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/37/a0/7fdc42a43fde5b8255764716903a64659eadafa4355a8cd12e1690bd90d1/talkpipe-1.3.1.tar.gz", hash = "sha256:d1b444a343f9beba76ba2061269ef3a049f98aa3844eaf6e723c97732946e876", size = 29500022, upload-time = "2026-11-12T14:23:22.716Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/17/f9e05cd6dbaa594bd2a0a2336fc9684af696752623fbe79f2793c956fd81/talkpipe-1.2.0-py3-none-any.whl", hash = "sha256:90170ec2e81f2d5e3e7f6265e1a3e53f2f422388edeec02c1ee90223c45d098a", size = 542645, upload-time = "2026-10-24T21:24:59.218Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/73/3e17e07944b036c964fec79171c13e4e595d683c5519327727a62f28d223/talkpipe-1.3.1-py3-none-any.whl", hash = "sha256:899e98e0f6fb47dbde52cbc7c9b8b54840baaf03e8cc7edc88aa49573e1334a8", size = 548362, upload-time = "2026-11-12T14:23:20.972Z" },
 ]
 
 [package.optional-dependencies]
@@ -4598,7 +4598,7 @@ requires-dist = [
     { name = "pytest-mock", marker = "extra == 'dev'", specifier = ">=3.10.0" },
     { name = "pytest-mock", marker = "extra == 'test'", specifier = ">=3.10.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.0,<0.18" },
-    { name = "talkpipe", extras = ["all"], specifier = ">=1.2.0" },
+    { name = "talkpipe", extras = ["all"], specifier = ">=1.3.0" },
     { name = "talkpipe-agents", specifier = ">=0.4.0" },
     { name = "textual", specifier = ">=8.0.0" },
     { name = "urllib3", specifier = ">=2.8.0" },

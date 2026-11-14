@@ -197,6 +197,14 @@ def test_full_run_gives_both_stores_the_same_ids(docs, vault_home, fake_embedder
     assert recorded["dimension"] == 32
 
 
+def test_indexing_prints_nothing(docs, vault_home, fake_embedder, capsys):
+    # talkpipe's document processor prints each path and a dot per chunk
+    # unless asked to be quiet; a background indexer must not.
+    folder = _open(docs)
+    assert folder_index.index_folder_now(folder)["files_embedded"] == 2
+    assert capsys.readouterr().out == ""
+
+
 def test_index_dir_is_never_indexed_and_hidden_dirs_are_skipped(
     docs, vault_home, fake_embedder
 ):

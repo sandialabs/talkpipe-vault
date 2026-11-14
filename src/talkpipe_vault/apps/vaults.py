@@ -328,6 +328,10 @@ def index_documents_into_vault(
             batch_size=25,
             expected_dimension=(recorded or {}).get("dimension"),
             progress=track,
+            # Progress reaches the interfaces through the callback; the
+            # driver's printed file paths and dots would only clutter the
+            # server's console.
+            quiet=True,
         )
     except EmbeddingDimensionMismatchError as exc:
         recorded = recorded or {}

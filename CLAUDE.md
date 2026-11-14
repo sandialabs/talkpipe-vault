@@ -18,7 +18,7 @@ built on the TalkPipe framework and demonstrates real-world usage of its composa
 - **Package**: `talkpipe-vault`
 - **Module**: `talkpipe_vault`
 - **Python**: 3.11.4+ required
-- **TalkPipe**: >=1.2.0 (`talkpipe[all]`; ships `py.typed`, so mypy checks against its real signatures)
+- **TalkPipe**: >=1.3.0 (`talkpipe[all]`; indexing passes `quiet=True` so it prints no paths or dots; ships `py.typed`, so mypy checks against its real signatures)
 - **talkpipe-agents**: >=0.4.0 (from PyPI) — the `llmAgent`/Strands layer and the findings loop
   behind agent search. No `py.typed`, so it is in the mypy `ignore_missing_imports` list.
 - **Status**: Alpha (active development)

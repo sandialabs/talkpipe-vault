@@ -37,8 +37,8 @@ nothing left to do.
   embedder its vectors were made with.
 - `--keywords-only` builds just the keyword index, with no embedder.
 - `--json` prints each folder's full status dict as a JSON line.
-- `-v` shows the indexing log and talkpipe's per-file progress, which are
-  otherwise hidden.
+- `-v` shows the indexing log, including a line for each file read, which
+  is otherwise hidden. Errors are printed either way.
 
 It runs the `indexFolder` segment as a ChatterLang script; the
 [Developer Guide](DEVELOPER_GUIDE.md#index-a-folder-once-indexfolder) shows
