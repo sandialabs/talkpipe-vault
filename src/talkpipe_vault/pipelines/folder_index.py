@@ -26,7 +26,6 @@ of them before any vectors.
 
 from __future__ import annotations
 
-import contextlib
 import glob
 import hashlib
 import json
@@ -344,28 +343,12 @@ class FolderIndex:
             ):
                 for prefix in prefixes:
                     writer.delete_by_query(Prefix("doc_id", prefix))
-        table = self._docs_table()
-        if table is None:
-            return
-        # Prefixes are hex plus "-" and ":", so they are safe in a predicate
-        # and hold none of LIKE's wildcards.
-        for start in range(0, len(prefixes), 50):
-            predicate = " OR ".join(
-                f"id LIKE '{prefix}%'" for prefix in prefixes[start : start + 50]
-            )
-            table.delete(predicate)
+        self._docs_store().delete_by_id_prefix(prefixes)
 
-    def _docs_table(self) -> Any:
-        # LanceDBDocumentStore has no public prefix delete or table handle;
-        # talkpipe issue filed for one, until then its internals are used.
-        store = LanceDBDocumentStore(
+    def _docs_store(self) -> LanceDBDocumentStore:
+        return LanceDBDocumentStore(
             path=self.index_path, table_name=DEFAULT_VECTOR_TABLE_NAME
         )
-        try:
-            table, _ = store._get_table()
-        except ValueError:
-            return None
-        return table
 
     # -- keyword phase -----------------------------------------------------
 
@@ -591,12 +574,7 @@ class FolderIndex:
         self.write_status(force=True)
 
     def _drop_docs_table(self) -> None:
-        # See _docs_table: no public drop on LanceDBDocumentStore yet.
-        store = LanceDBDocumentStore(
-            path=self.index_path, table_name=DEFAULT_VECTOR_TABLE_NAME
-        )
-        with contextlib.suppress(FileNotFoundError, ValueError):
-            store._get_db().drop_table(DEFAULT_VECTOR_TABLE_NAME)
+        self._docs_store().drop()
 
     # -- status ------------------------------------------------------------
 

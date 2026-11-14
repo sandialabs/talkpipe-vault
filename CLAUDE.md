@@ -265,11 +265,11 @@ Users point at folders instead of creating vaults. The engine lives in four
   only when the consumer asks for the next item (at-least-once); keep it
   that way.
 
-Three LanceDB operations the vault needs (prefix delete, table drop,
-raw-distance search) have no public `LanceDBDocumentStore` method yet, so
-`_docs_table`, `_drop_docs_table` and `_FanOutVectorSearch._search` use its
-internals; a talkpipe issue asks for them. Remove the private calls when it
-lands.
+The folder index and the fan-out search use `LanceDBDocumentStore`'s public
+`delete_by_id_prefix`, `drop` and `vector_search_raw` (talkpipe 1.3.0). Two
+private `_get_table()` calls remain because talkpipe has no public method for
+them: the full-table scan in `apps/vault_store.py` (also its exact-id delete,
+`_delete_docs_rows`) and the FTS index check in `pipelines/keyword_search.py`.
 
 **Search** (`vault_search.py`, `vault_chat.py`, `vault_paths.py`; the old
 `searching_and_prompting.py` re-exports everything for existing imports and

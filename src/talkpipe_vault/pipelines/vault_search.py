@@ -30,7 +30,6 @@ from .config import (
 from .keyword_search import words_query
 from .search_results import (
     SEARCH_RESULT_RENAMES,
-    normalize_document_cell,
     reciprocal_rank_fusion,
 )
 from .vault_paths import _index_views, _IndexView, _SearchesVaultPaths, needs_fan_out
@@ -134,32 +133,14 @@ class _FanOutVectorSearch:
     def _search(
         self, view: _IndexView, vector: Any
     ) -> list[tuple[float, SearchResult]]:
-        try:
-            table, _ = self.stores[view.path]._get_table()
-            rows = table.search(list(vector)).limit(self.limit).to_list()
-        except ValueError:
-            return []  # no vectors yet
-        except Exception:
-            logger.warning("Vector search of %s failed", view.path, exc_info=True)
-            return []
-        out = []
-        for row in rows:
-            # Raw distance, not vector_search's score: that clips at zero,
-            # which would leave nothing to merge on for some embedders.
-            distance = float(row.get("_distance", 0.0))
-            out.append(
-                (
-                    distance,
-                    SearchResult(
-                        score=max(0.0, 1.0 - distance),
-                        doc_id=str(row.get("id", "")),
-                        document=view.tag(
-                            normalize_document_cell(row.get("document", "{}"))
-                        ),
-                    ),
-                )
+        # Raw distance, so hits from indexes sharing an embedder merge on it.
+        # A missing table or a failed search is logged and yields no hits.
+        return [
+            (distance, hit.model_copy(update={"document": view.tag(hit.document)}))
+            for distance, hit in self.stores[view.path].vector_search_raw(
+                vector, self.limit
             )
-        return out
+        ]
 
 
 class _FanOutTextSearch:

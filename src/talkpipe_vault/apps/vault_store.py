@@ -208,7 +208,7 @@ def _row_ids_by_source(vault_path: str) -> dict[str, list[str]]:
 
 def _delete_docs_rows(vault_path: str, row_ids: list[str]) -> None:
     """Delete the given rows from the vault's docs table."""
-    # LanceDBDocumentStore has no public delete; see FolderIndex._docs_table.
+    # LanceDBDocumentStore has no public delete of many ids at once.
     table, _ = LanceDBDocumentStore(
         path=get_vector_db_path(vault_path), table_name=DEFAULT_VECTOR_TABLE_NAME
     )._get_table()
