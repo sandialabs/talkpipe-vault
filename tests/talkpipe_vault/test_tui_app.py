@@ -1121,7 +1121,10 @@ async def test_recent_vault_click_selects_and_double_click_opens(tmp_path):
     service.open_vault(str(victim))
     service.open_vault(str(other))
     app = VaultApp(service, vault_path=str(other))
-    async with app.run_test(size=SIZE) as pilot:
+    # Wide enough that no path wraps: the clicks below assume one line per
+    # row, and a long tmp_path would wrap the open vault's row onto two.
+    width = max(SIZE[0], len(str(other)) + 40)
+    async with app.run_test(size=(width, SIZE[1])) as pilot:
         await _wait_workers(app, pilot)
         await pilot.press("f2")
         await _settle(pilot)
