@@ -97,14 +97,18 @@ def test_what_fits_after_what():
     }
     assert changes["readFile"].params.get("field") == "path"
     # a folder's status is no question: after indexing, a search is not
-    # pointed at the folder's path as if it were one
+    # pointed at the folder's path as if it were one. A step that takes any
+    # item (vaultAgentChat turns what it is given into text) may be listed
+    # as that, with no field picked for it
     after_index = {
         c.name: c
         for c in catalog.can_follow('INPUT FROM echo[data="docs"] | indexFolder')
     }
     for name in ("vaultSearch", "vaultChat", "vaultAgentChat"):
         offered = after_index.get(name)
-        assert offered is None or (offered.fit != "yes" and not offered.specific), name
+        assert offered is None or (
+            not offered.specific and "field" not in offered.params
+        ), name
 
 
 def test_the_words_people_use_find_the_components():
