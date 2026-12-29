@@ -116,7 +116,8 @@ AGENT_GATHERS = VaultRecipe(
     "and only the ones that help are kept. The answer is built from "
     "those, and the note says how the search ended.",
     _INDEX_SAMPLES + 'INPUT FROM echo[data="Which appointments and visits do I have in '
-    '2027, and when is each?"]\n'
+    # the delimiter: echo would split the question at its comma
+    '2027, and when is each?", delimiter="|"]\n'
     f'| vaultAgentChat[vault_path="{_NOTES}"]\n'
     '| formatItem[field_list="response:Answer,note:How the search ended"]\n'
     "| print",

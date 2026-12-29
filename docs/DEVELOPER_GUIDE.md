@@ -223,16 +223,34 @@ chatterlang_composer
 ```
 
 - **The component list** has the search and answer components under
-  **Search documents** and `folderChanges` and `fileWatcher` under **Where
-  items come from**, each with a title ("Search a vault by meaning", "Answer
+  **Search documents** and `folderChanges` and `fileWatcher` under **Start
+  with**, each with a title ("Search a vault by meaning", "Answer
   from a vault", …) and words the search box matches.
 - **What can come next.** Each component says what it takes and emits, so
   the Composer offers `indexFolder` after a step that emits a folder path,
   the four search and answer segments after a question, and `readFile` with
   `field="path"` after `folderChanges`. It does not offer
   `mergeSearchResults` after a plain string.
-- **Check** on a search or answer step looks at the folder it names without
-  running anything: whether it exists and whether it has an index. On `vaultChat`, the agent segments,
+  After `echo` with a folder's path, `indexFolder` is marked amber, not
+  green ("Plain text may be a path"): that is expected, and it runs as it
+  is.
+- **Index in one pipeline, search in another.** `indexFolder` emits the
+  folder's status, not something to search for, so do not pipe it into a
+  search or answer step. End the indexing pipeline (`;` in a script, a
+  second row on the canvas) and start the search from the question, with
+  the folder in `vault_path`, as every recipe below does.
+- **Reading the hits.** `vaultSearch` emits one list of hits per query,
+  which the Items tab shows as a single cell. For a row per hit, set
+  `multi_emit=True` and follow it with
+  `formatItem[field_list="document.title:Note,document.content:Text"]`.
+  A keyword search that matches nothing emits nothing, so the run prints
+  nothing: every word of the query must be in a chunk.
+- **A question with a comma.** `echo` splits its data at commas, so
+  `echo[data="Who fixes the roof, and when?"]` is two questions. Add
+  `delimiter="|"`.
+- **Run ▸ Test Selected Step** (F7) on a search or answer step looks at the
+  folder it names without running anything: whether it exists and whether
+  it has an index. On `vaultChat`, the agent segments,
   `extractSearchKeywords` and `judgeSearchResults` it also checks that the
   chat model answers.
 - **Model parameters** show the configuration key that fills them when left
@@ -251,9 +269,20 @@ chatterlang_composer
 
 All but the first run on four short, made-up notes that come with the
 package (`talkpipe_vault/samples/notes`), whose index is kept in the vault's
-data folder. They use the models set in **Edit ▸ Settings**, or the vault's
-defaults when none is set. Once a folder of your own is indexed, put its
-path in `vault_path`. The agent recipe needs a model that calls tools
+data folder. Once a folder of your own is indexed, put its path in
+`vault_path`.
+
+**Set a chat model before the first run of a step that asks one**: in
+**Edit ▸ Settings**, `default_model_source` (for example `ollama`) and
+`default_model_name`. With TalkPipe 1.5.0b2, when neither is set the
+Composer asks "Which language model?" on Run and writes the answer as
+`model=` and `source=`, which the vault's steps do not take (theirs are
+`chat_model` and `chat_source`), so the run stops with "unexpected keyword
+argument 'model'"; clear the two fields on the step if that happens. For
+the same reason **Export** of a workflow with such a step adds the two
+parameters: copy the script from the **Script** tab instead. Both are
+fixed in the TalkPipe release after 1.5.0b2. The embedder needs no
+setting: the vault's default runs in-process. The agent recipe needs a model that calls tools
 reliably; a small local model may search poorly or stop early.
 
 A package of your own adds recipes the same way: a tuple of

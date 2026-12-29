@@ -219,8 +219,8 @@ class ExtractSearchKeywords(AbstractFieldSegment):
         set_as: Annotated[str | None, "The field to set/append the result as."] = None,
         multi_emit: Annotated[
             bool,
-            "Whether this class potentially emits multiple results per item."
-            "Should be set by the subclass constructor call or the field_segment decorator, not by the user.",
+            "True emits each result as an item of its own; False emits them "
+            "together as one list.",
         ] = False,
         chat_model: Annotated[
             str | None,

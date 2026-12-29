@@ -62,6 +62,16 @@ def test_the_search_recipes_run_on_the_sample_notes(recipe, offline, capsys):
     assert ".md" in printed
 
 
+def test_a_question_with_a_comma_is_one_question():
+    """echo splits its data at commas unless told the delimiter."""
+    import re
+
+    for recipe in VAULT_RECIPES:
+        for step in re.findall(r'echo\[data="([^"]*)"([^\]]*)\]', recipe.script):
+            data, rest = step
+            assert "," not in data or "delimiter=" in rest, recipe.name
+
+
 def test_the_first_recipe_asks_for_a_folder_and_nothing_else_does():
     assert INDEX_A_FOLDER.script.startswith("INPUT FROM askFile[directory=True")
     assert all("askFile" not in r.script for r in VAULT_RECIPES[1:])
