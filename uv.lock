@@ -4752,7 +4752,7 @@ ollama = [
 
 [[package]]
 name = "talkpipe"
-version = "1.5.0b2"
+version = "1.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -4781,9 +4781,9 @@ dependencies = [
     { name = "websockets" },
     { name = "whoosh" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b3/e3/c037ae5a1c02cebd5834ab2267b5acad1886ea4e43f9149074442b9f47cc/talkpipe-1.5.0b2.tar.gz", hash = "sha256:7f5046fe676100a66f31a25b867537463923f9b1492cb07cf275eb51731e2f37", size = 30845374, upload-time = "2026-12-28T13:39:56.491Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bb/72/2648113442d0603124a59655366f66545c26f835634f14ad5703f511b78c/talkpipe-1.5.0.tar.gz", hash = "sha256:21a105e19cc959a3aa0255c1edd0760409d0371d0eafa54f46d6361908e490a6", size = 30847890, upload-time = "2026-12-29T16:10:33.796Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b5/e7/76f14683555eb521d53e4221151d0f948452ab87bd0a9f31eb2af3fe41bb/talkpipe-1.5.0b2-py3-none-any.whl", hash = "sha256:8e07a178adccea6210831286fe6d20b2445b51e465ddda5a71c5de6b79d8bed2", size = 941895, upload-time = "2026-12-28T13:39:54.582Z" },
+    { url = "https://files.pythonhosted.org/packages/50/7f/0394bc431337f18095bcd0cd24d0c9986340c53a372bf4543ea6fcdc0783/talkpipe-1.5.0-py3-none-any.whl", hash = "sha256:705e3074ad948aea656cd04ca419686f982e3989eb2b9f09441e3102fd8d9671", size = 942791, upload-time = "2026-12-29T16:10:31.692Z" },
 ]
 
 [package.optional-dependencies]
@@ -4807,7 +4807,7 @@ libraries = [
 
 [[package]]
 name = "talkpipe-agents"
-version = "0.5.0b1"
+version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -4825,9 +4825,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "virtualenv" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/da/0bb0cc6b4fe4c95f2efe59fdd5703948492ba2aabdcbab05069e0a73b639/talkpipe_agents-0.5.0b1.tar.gz", hash = "sha256:16e034621a1bd461413b67fe96348d90291d8ca157303cf6e2112f7e160bbd6d", size = 262140, upload-time = "2026-12-28T22:05:09.358Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fc/5c/69e21b8513821d4e85c062ab11673beb74018118611ff2ce5dc37c6046e1/talkpipe_agents-0.5.0.tar.gz", hash = "sha256:f0b007478e7c8c49ed161c28dc50fb6bbe56fb125e0a1480ee4b15490b8c6c6b", size = 266515, upload-time = "2026-12-29T21:35:19.758Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f8/47/98a7efc9b7f2ad9f12e5e3f7c7210fb189f77129ed8c74821521dfbee8df/talkpipe_agents-0.5.0b1-py3-none-any.whl", hash = "sha256:36edcb7efed2c56f1e2f6751a8e3718e1c3a7aeb74047ff5d55c0631a88c1107", size = 125403, upload-time = "2026-12-28T22:05:08.285Z" },
+    { url = "https://files.pythonhosted.org/packages/fc/3c/20983f3dbfab0774a1c00bbb020fffa95660ba74f6992371441b755d3b59/talkpipe_agents-0.5.0-py3-none-any.whl", hash = "sha256:0f061b6c793535f4d99057548f5ed0d053a9e448daa177c12ede39c3c98d400c", size = 127603, upload-time = "2026-12-29T21:35:18.847Z" },
 ]
 
 [[package]]
@@ -4892,9 +4892,9 @@ requires-dist = [
     { name = "pytest-mock", marker = "extra == 'dev'", specifier = ">=3.10.0" },
     { name = "pytest-mock", marker = "extra == 'test'", specifier = ">=3.10.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.0,<0.18" },
-    { name = "talkpipe", extras = ["composer"], marker = "extra == 'dev'", specifier = ">=1.5.0b2" },
-    { name = "talkpipe", extras = ["libraries"], specifier = ">=1.5.0b2" },
-    { name = "talkpipe-agents", specifier = ">=0.5.0b1" },
+    { name = "talkpipe", extras = ["composer"], marker = "extra == 'dev'", specifier = ">=1.5.0" },
+    { name = "talkpipe", extras = ["libraries"], specifier = ">=1.5.0" },
+    { name = "talkpipe-agents", specifier = ">=0.5.0" },
     { name = "textual", specifier = ">=8.0.0" },
     { name = "urllib3", specifier = ">=2.8.0" },
     { name = "uvicorn", specifier = ">=0.24.0" },

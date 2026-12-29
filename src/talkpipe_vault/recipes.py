@@ -1,6 +1,6 @@
 """Starter workflows for the ChatterLang Composer's Recipes tab.
 
-talkpipe's Composer (1.5.0b2 and later) lists the recipes that installed
+talkpipe's Composer (1.5.0 and later) lists the recipes that installed
 packages name in the ``talkpipe.composer.recipes`` entry point after its
 own. These are the vault's: index a folder, search it by meaning and by
 keyword, answer from it, and let an agent gather what answers. All but the

@@ -85,12 +85,6 @@ install the development branch with
 (the `@master` matters: the default branch, `stable`, is the latest
 release).
 
-**The current release is a pre-release** (a 1.4.0 beta, built on the
-TalkPipe 1.5 betas), so the install commands below carry the flag that
-lets pip or uv pick one (`--pre`, `--prerelease allow`) and the container
-uses the `experimental` tag. Without the flag you get the last full
-release, 1.3.0, and with `latest` its image.
-
 ## Run the web app
 
 ### Option 1: Install the package
@@ -105,7 +99,7 @@ and `vault-index`) on your PATH, so there is no virtual environment to
 create or activate:
 
 ```bash
-uv tool install --prerelease allow talkpipe-vault
+uv tool install talkpipe-vault
 vault-server ~/notes        # any folder of documents
 ```
 
@@ -113,17 +107,17 @@ vault-server ~/notes        # any folder of documents
   `uv tool update-shell` and open a new terminal.
 - uv picks a supported Python and downloads one if none is installed; to
   choose one, add `--python 3.12`.
-- `uv tool upgrade --prerelease allow talkpipe-vault` upgrades it and
+- `uv tool upgrade talkpipe-vault` upgrades it and
   `uv tool uninstall talkpipe-vault` removes it. Your settings and indexes
   are kept.
 - To try it without installing anything:
-  `uvx --prerelease allow --from talkpipe-vault vault-server ~/notes`.
+  `uvx --from talkpipe-vault vault-server ~/notes`.
 
 **With pip, into a virtual environment:**
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install --pre talkpipe-vault
+pip install talkpipe-vault
 vault-server ~/notes        # any folder of documents
 ```
 
@@ -149,13 +143,11 @@ podman run --rm -p 8002:8002 \
   -v vault_data:/app/data \
   -v ~/Documents:/documents:ro,Z \
   -e TALKPIPE_OLLAMA_SERVER_URL=http://host.containers.internal:11434 \
-  ghcr.io/sandialabs/talkpipe-vault:experimental
+  ghcr.io/sandialabs/talkpipe-vault:latest
 ```
 
 Then open http://127.0.0.1:8002 (`127.0.0.1`, not `localhost`: rootless
 podman publishes ports IPv4-only). `docker run` takes the same arguments.
-`experimental` is the current pre-release; `latest` is the last full
-release.
 
 - `-v vault_data:/app/data` keeps settings, indexes kept in app data and the
   embedding-model cache across container recreation.

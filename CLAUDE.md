@@ -23,8 +23,8 @@ built on the TalkPipe framework and demonstrates real-world usage of its composa
 - **Package**: `talkpipe-vault`
 - **Module**: `talkpipe_vault`
 - **Python**: 3.11.4+ required
-- **TalkPipe**: >=1.5.0b2 (`talkpipe[libraries]`: every provider and reader, without the Composer's Qt that `all` includes; the `dev` extra adds `talkpipe[composer]`. 1.5 is what the components' categories, item types, checks and the Composer recipes need; ships `py.typed`, so mypy checks against its real signatures)
-- **talkpipe-agents**: >=0.5.0b1 (from PyPI) — the `llmAgent`/Strands layer and the findings loop
+- **TalkPipe**: >=1.5.0 (`talkpipe[libraries]`: every provider and reader, without the Composer's Qt that `all` includes; the `dev` extra adds `talkpipe[composer]`. 1.5 is what the components' categories, item types, checks and the Composer recipes need; ships `py.typed`, so mypy checks against its real signatures)
+- **talkpipe-agents**: >=0.5.0 (from PyPI) — the `llmAgent`/Strands layer and the findings loop
   behind agent search. No `py.typed`, so it is in the mypy `ignore_missing_imports` list.
 - **Status**: Alpha (active development)
 - **License**: Apache 2.0

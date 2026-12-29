@@ -13,7 +13,7 @@ the [agent retrieval developer's guide](AGENT_RETRIEVAL.md).
 ## Setup
 
 ```bash
-pip install --pre talkpipe-vault  # or the development branch: pip install "git+https://github.com/sandialabs/talkpipe-vault.git@master"
+pip install talkpipe-vault  # or the development branch: pip install "git+https://github.com/sandialabs/talkpipe-vault.git@master"
 ```
 
 That installs TalkPipe and `chatterlang_script`. Every component below is
@@ -218,7 +218,7 @@ knows the vault's components once both are installed. The Composer needs Qt,
 which the vault does not install:
 
 ```bash
-pip install --pre talkpipe-vault "talkpipe[composer]"
+pip install talkpipe-vault "talkpipe[composer]"
 chatterlang_composer
 ```
 
@@ -274,14 +274,9 @@ data folder. Once a folder of your own is indexed, put its path in
 
 **Set a chat model before the first run of a step that asks one**: in
 **Edit ▸ Settings**, `default_model_source` (for example `ollama`) and
-`default_model_name`. With TalkPipe 1.5.0b2, when neither is set the
-Composer asks "Which language model?" on Run and writes the answer as
-`model=` and `source=`, which the vault's steps do not take (theirs are
-`chat_model` and `chat_source`), so the run stops with "unexpected keyword
-argument 'model'"; clear the two fields on the step if that happens. For
-the same reason **Export** of a workflow with such a step adds the two
-parameters: copy the script from the **Script** tab instead. Both are
-fixed in the TalkPipe release after 1.5.0b2. The embedder needs no
+`default_model_name`. When neither is set the Composer asks "Which
+language model?" on Run and writes the answer on the step, as its
+`chat_model` and `chat_source`. The embedder needs no
 setting: the vault's default runs in-process. The agent recipe needs a model that calls tools
 reliably; a small local model may search poorly or stop early.
 
