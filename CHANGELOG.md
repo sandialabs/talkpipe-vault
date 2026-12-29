@@ -2,6 +2,8 @@
 
 ## In Development
 
+## 1.4.0 (2026-12-29)
+
 Requires talkpipe 1.5.0 and talkpipe-agents 0.5.0 or later. The vault now depends on `talkpipe[libraries]` rather than `talkpipe[all]`, which since talkpipe 1.5 also installs the Composer's Qt.
 
 - **The vault's sources and segments work in talkpipe's ChatterLang Composer.** With `talkpipe[composer]` installed beside the vault, all 17 components appear in the Composer's list with a title and search words, the search and answer ones under **Search documents** and `folderChanges` and `fileWatcher` under **Start with**. Each declares what it takes and emits, so the Composer shows the types on the connectors and offers what fits next: `indexFolder` after a folder path, the search and answer segments after a question, `readFile[field="path"]` after `folderChanges`. Before this they were listed with no category and unknown input and output. The declared output follows the parameters (`set_as`, `multi_emit`, `include_background`), and the shapes of a folder's status, a folder change, a keyword hit, a judgement and the agent outcomes are spelled out field by field.
