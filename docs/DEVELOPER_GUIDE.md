@@ -13,7 +13,7 @@ the [agent retrieval developer's guide](AGENT_RETRIEVAL.md).
 ## Setup
 
 ```bash
-pip install talkpipe-vault  # or the development branch: pip install "git+https://github.com/sandialabs/talkpipe-vault.git@master"
+pip install --pre talkpipe-vault  # or the development branch: pip install "git+https://github.com/sandialabs/talkpipe-vault.git@master"
 ```
 
 That installs TalkPipe and `chatterlang_script`. Every component below is
@@ -218,7 +218,7 @@ knows the vault's components once both are installed. The Composer needs Qt,
 which the vault does not install:
 
 ```bash
-pip install talkpipe-vault "talkpipe[composer]"
+pip install --pre talkpipe-vault "talkpipe[composer]"
 chatterlang_composer
 ```
 
@@ -232,8 +232,7 @@ chatterlang_composer
   `field="path"` after `folderChanges`. It does not offer
   `mergeSearchResults` after a plain string.
 - **Check** on a search or answer step looks at the folder it names without
-  running anything: whether it exists, whether it has an index, and how many
-  files the index covers. On `vaultChat`, the agent segments,
+  running anything: whether it exists and whether it has an index. On `vaultChat`, the agent segments,
   `extractSearchKeywords` and `judgeSearchResults` it also checks that the
   chat model answers.
 - **Model parameters** show the configuration key that fills them when left
