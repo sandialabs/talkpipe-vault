@@ -237,7 +237,8 @@ image reports version 0.1.0 (`setuptools_scm` is a build dependency, not
 installed with the package, so a bare `python3 -m setuptools_scm` fails on most
 machines; in the README's development environment `uv run python -m
 setuptools_scm` works too). To run the published image instead, pull it and
-set `IMAGE_NAME=ghcr.io/sandialabs/talkpipe-vault:latest` in `.env`;
+set `IMAGE_NAME=ghcr.io/sandialabs/talkpipe-vault:experimental` in `.env`
+(`latest` for the last full release);
 compose builds only when the named image is absent.
 
 Nothing to search is configured here: the service starts
@@ -265,8 +266,8 @@ are all inherited:
 
 ```dockerfile
 # Containerfile.custom
-# `latest` is the current release; a pre-release is published as `experimental`.
-FROM ghcr.io/sandialabs/talkpipe-vault:latest
+# `experimental` is the current pre-release; `latest` is the last full release.
+FROM ghcr.io/sandialabs/talkpipe-vault:experimental
 
 # Extra Python packages (e.g. a TalkPipe plugin or provider SDK). The base
 # image runs as user "vault" and ships without pip (it is removed once the
