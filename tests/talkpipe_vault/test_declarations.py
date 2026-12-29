@@ -96,6 +96,25 @@ def test_what_fits_after_what():
         c.name: c for c in catalog.can_follow('INPUT FROM folderChanges[path="docs"]')
     }
     assert changes["readFile"].params.get("field") == "path"
+    # a folder's status is no question: after indexing, a search is not
+    # pointed at the folder's path as if it were one
+    after_index = {
+        c.name: c
+        for c in catalog.can_follow('INPUT FROM echo[data="docs"] | indexFolder')
+    }
+    for name in ("vaultSearch", "vaultChat", "vaultAgentChat"):
+        offered = after_index.get(name)
+        assert offered is None or (offered.fit != "yes" and not offered.specific), name
+
+
+def test_the_words_people_use_find_the_components():
+    for name in ("vaultSearch", "vaultChat", "vaultAgentChat", "indexFolder"):
+        assert "notes" in catalog.category_of(name, "segment").words, name
+    for name in ("vaultSearch", "vaultTextSearch", "vaultAgentSearch"):
+        assert "question" in catalog.category_of(name, "segment").words, name
+    # help a user reads says what multi_emit does, not who may set it
+    by_name = {p["name"]: p for p in catalog.parameters_of("vaultSearch")}
+    assert "not by the user" not in by_name["multi_emit"]["description"]
 
 
 def test_model_parameters_say_which_configuration_key_fills_them():

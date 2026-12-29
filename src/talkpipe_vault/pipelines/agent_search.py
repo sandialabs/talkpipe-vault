@@ -256,7 +256,7 @@ def _print_progress(message: str) -> None:
 @declare_category(
     "search",
     title="Let an agent search a vault",
-    words="agent iterative judge select results documents folder",
+    words="agent iterative judge select results question documents notes folder",
 )
 @declare_check(check_vault_and_agent, depends_on=CHAT_PARAMS)
 @declare_io(agent_outcome_io(AgentSearchOutcome, response=False))
@@ -283,8 +283,8 @@ class AgentVaultSearch(AbstractFieldSegment):
         self,
         vault_path: Annotated[
             VaultPath,
-            "Vault path (LanceDB created by makevectordatabase), or a folder "
-            "with a folder-mode index; a list searches them together",
+            "The folder of documents to search, once indexed (indexFolder), or "
+            "a named vault's path; a list searches them together",
         ],
         field: Annotated[
             str | None, "The field to extract. If none, use full item."
@@ -292,8 +292,8 @@ class AgentVaultSearch(AbstractFieldSegment):
         set_as: Annotated[str | None, "The field to set/append the result as."] = None,
         multi_emit: Annotated[
             bool,
-            "Whether this class potentially emits multiple results per item."
-            "Should be set by the subclass constructor call or the field_segment decorator, not by the user.",
+            "True emits each result as an item of its own; False emits them "
+            "together as one list.",
         ] = False,
         embedding_model: Annotated[
             str | None,
@@ -600,7 +600,7 @@ class AgentVaultSearch(AbstractFieldSegment):
 @declare_category(
     "search",
     title="Answer from a vault with an agent",
-    words="agent rag question ask documents sources chat folder",
+    words="agent rag question ask search documents notes sources chat folder",
 )
 @declare_io(agent_outcome_io(AgentChatOutcome, response=True))
 class AgentVaultChat(AgentVaultSearch):

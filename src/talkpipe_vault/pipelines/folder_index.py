@@ -918,7 +918,7 @@ def _split_paths(paths: str | Iterable[str]) -> list[str]:
 @declare_category(
     "search",
     title="Index a folder for search",
-    words="vault documents embed keyword index build files",
+    words="vault documents notes embed keyword index build files",
 )
 @declare_io(index_folder_io)
 @segment()
@@ -954,9 +954,9 @@ def index_folder(
     """Index each folder (its whole tree) for folder-mode search, then emit its status.
 
     Expects folder paths (strings), or dict items holding one in a field.
-    Each folder's index is kept in ``<folder>/.tpvault`` (or in app data;
-    see ``open_folder``) and brought up to date: new and changed files are
-    indexed, deleted ones removed, keywords first and then vectors. Running
+    Each folder's index is kept in ``<folder>/.tpvault`` (or in the vault's
+    data folder with ``index_location="home"``) and brought up to date: new
+    and changed files are indexed, deleted ones removed, keywords first and then vectors. Running
     it again only processes what changed. When another process is already
     indexing the folder, this one leaves it alone.
 

@@ -85,7 +85,9 @@ class FolderChange(TypedDict):
 class FolderStatus(TypedDict):
     """How far a folder's index is (``indexFolder``, ``watchFolders``)."""
 
-    root: Annotated[PathStr, "The folder", Content(primary=True)]
+    # no Content field: a status is about a folder, and a step that follows
+    # should not be pointed at the folder's path as the text to work on
+    root: Annotated[PathStr, "The folder", Meta()]
     name: Annotated[str, "The folder's name", Meta()]
     phase: Annotated[
         str, '"scanning", "keywords", "meaning", "ready", "paused", ...', Meta()

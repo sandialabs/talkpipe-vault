@@ -200,7 +200,7 @@ class _FanOutTextSearch:
 @declare_category(
     "search",
     title="Search a vault by meaning",
-    words="semantic vector similar find documents folder index",
+    words="semantic vector similar find documents notes question folder index",
 )
 @declare_check(check_vault, depends_on=VAULT_PARAMS)
 @declare_io(vault_search_io)
@@ -226,8 +226,8 @@ class VaultSearch(_SearchesVaultPaths, AbstractFieldSegment):
         self,
         vault_path: Annotated[
             VaultPath,
-            "Vault path (LanceDB created by makevectordatabase), or a folder "
-            "with a folder-mode index; a list searches them together",
+            "The folder of documents to search, once indexed (indexFolder), or "
+            "a named vault's path; a list searches them together",
         ],
         field: Annotated[
             str | None, "The field to extract. If none, use full item."
@@ -235,8 +235,8 @@ class VaultSearch(_SearchesVaultPaths, AbstractFieldSegment):
         set_as: Annotated[str | None, "The field to set/append the result as."] = None,
         multi_emit: Annotated[
             bool,
-            "Whether this class potentially emits multiple results per item."
-            "Should be set by the subclass constructor call or the field_segment decorator, not by the user.",
+            "True emits each result as an item of its own; False emits them "
+            "together as one list.",
         ] = False,
         embedding_model: Annotated[
             str | None,
@@ -337,7 +337,7 @@ class VaultSearch(_SearchesVaultPaths, AbstractFieldSegment):
 @declare_category(
     "search",
     title="Search a vault by keyword",
-    words="full text words find documents folder index whoosh",
+    words="full text words find documents notes question folder index whoosh",
 )
 @declare_check(check_vault, depends_on=VAULT_PARAMS)
 @declare_io(vault_text_search_io)
@@ -361,8 +361,8 @@ class VaultTextSearch(_SearchesVaultPaths, AbstractFieldSegment):
         self,
         vault_path: Annotated[
             VaultPath,
-            "Vault path (LanceDB created by makevectordatabase), or a folder "
-            "with a folder-mode index; a list searches them together",
+            "The folder of documents to search, once indexed (indexFolder), or "
+            "a named vault's path; a list searches them together",
         ],
         limit: Annotated[
             int | None, "Maximum number of results to return. If None, no cap."
@@ -373,8 +373,8 @@ class VaultTextSearch(_SearchesVaultPaths, AbstractFieldSegment):
         set_as: Annotated[str | None, "The field to set/append the result as."] = None,
         multi_emit: Annotated[
             bool,
-            "Whether this class potentially emits multiple results per item."
-            "Should be set by the subclass constructor call or the field_segment decorator, not by the user.",
+            "True emits each result as an item of its own; False emits them "
+            "together as one list.",
         ] = True,
     ):
         super().__init__(field=field, set_as=set_as, multi_emit=multi_emit)
