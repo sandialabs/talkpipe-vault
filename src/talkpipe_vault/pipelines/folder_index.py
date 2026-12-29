@@ -37,11 +37,13 @@ import time
 import uuid
 from collections.abc import Iterable, Iterator
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 import filelock
 from talkpipe import register_segment, register_source, segment, source
+from talkpipe.pipe.category import declare_category
 from talkpipe.pipe.debug import progressTicks
+from talkpipe.pipe.signature import PathStr, declare_io
 from talkpipe.pipelines.vector_databases import (
     EmbeddingDimensionMismatchError,
     ProcessDocumentsSegment,
@@ -65,6 +67,12 @@ from .config import (
     get_retrieval_template,
     get_whoosh_index_path,
     resolve_embedding_config,
+)
+from .declared import (
+    EMBEDDING_MODEL_CONFIGURED,
+    EMBEDDING_SOURCE_CONFIGURED,
+    FolderStatus,
+    index_folder_io,
 )
 from .folder_files import (
     EXTERNAL_INDEX_DIRNAME,
@@ -907,6 +915,12 @@ def _split_paths(paths: str | Iterable[str]) -> list[str]:
 
 
 @register_segment("indexFolder")
+@declare_category(
+    "search",
+    title="Index a folder for search",
+    words="vault documents embed keyword index build files",
+)
+@declare_io(index_folder_io)
 @segment()
 def index_folder(
     items: Annotated[Iterable[Any], "Folder paths, or items holding one in field"],
@@ -915,10 +929,14 @@ def index_folder(
     ] = None,
     set_as: Annotated[str | None, "Field to set the status on; None emits it"] = None,
     embedding_source: Annotated[
-        str | None, "Embedding provider for a folder with no vectors yet"
+        str | None,
+        "Embedding provider for a folder with no vectors yet",
+        EMBEDDING_SOURCE_CONFIGURED,
     ] = None,
     embedding_model: Annotated[
-        str | None, "Embedding model for a folder with no vectors yet"
+        str | None,
+        "Embedding model for a folder with no vectors yet",
+        EMBEDDING_MODEL_CONFIGURED,
     ] = None,
     chunk_size: Annotated[int, "Chunk size for a new index"] = DEFAULT_CHUNK_SIZE,
     shingle_size: Annotated[int, "Shingle size for a new index"] = DEFAULT_SHINGLE_SIZE,
@@ -929,7 +947,7 @@ def index_folder(
         str, "'auto' (in the folder when possible) or 'home' (app data)"
     ] = INDEX_LOCATION_AUTO,
     index_home: Annotated[
-        str | None, "Directory for indexes kept outside their folders"
+        PathStr | None, "Directory for indexes kept outside their folders"
     ] = None,
     vectors: Annotated[bool, "If False, build only the keyword index"] = True,
 ) -> Iterator[Any]:
@@ -967,14 +985,23 @@ def index_folder(
 
 
 @register_source("watchFolders")
+@declare_category(
+    "search",
+    title="Keep folders indexed for search",
+    words="watch index background vault documents status",
+)
 @source()
 def watch_folders(
     paths: Annotated[str, "Folders to keep indexed, comma or os.pathsep separated"],
     embedding_source: Annotated[
-        str | None, "Embedding provider for a folder with no vectors yet"
+        str | None,
+        "Embedding provider for a folder with no vectors yet",
+        EMBEDDING_SOURCE_CONFIGURED,
     ] = None,
     embedding_model: Annotated[
-        str | None, "Embedding model for a folder with no vectors yet"
+        str | None,
+        "Embedding model for a folder with no vectors yet",
+        EMBEDDING_MODEL_CONFIGURED,
     ] = None,
     chunk_size: Annotated[int, "Chunk size for a new index"] = DEFAULT_CHUNK_SIZE,
     shingle_size: Annotated[int, "Shingle size for a new index"] = DEFAULT_SHINGLE_SIZE,
@@ -985,11 +1012,11 @@ def watch_folders(
         str, "'auto' (in the folder when possible) or 'home' (app data)"
     ] = INDEX_LOCATION_AUTO,
     index_home: Annotated[
-        str | None, "Directory for indexes kept outside their folders"
+        PathStr | None, "Directory for indexes kept outside their folders"
     ] = None,
     interval: Annotated[float, "Seconds between status checks"] = 2.0,
     max_events: Annotated[int | None, "Stop after this many status changes"] = None,
-) -> Iterator[dict[str, Any]]:
+) -> Iterator[FolderStatus]:
     """Keep folders indexed in the background and emit their status as it changes.
 
     Opens each folder for folder mode and runs the same background indexer
@@ -1048,7 +1075,7 @@ def watch_folders(
                 signature = tuple(status.get(key) for key in keys)
                 if last.get(status["root"]) != signature:
                     last[status["root"]] = signature
-                    yield status
+                    yield cast(FolderStatus, status)
                     emitted += 1
                     if max_events is not None and emitted >= max_events:
                         return

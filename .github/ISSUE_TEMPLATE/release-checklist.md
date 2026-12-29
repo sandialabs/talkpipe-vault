@@ -11,7 +11,7 @@ Assumes the TalkPipe release this depends on is already out and working.
 The application itself must be tested by hand — the suite is not enough.
 
 - [ ] `master` up to date, CI green, working tree clean
-- [ ] `talkpipe[all]` floor in `pyproject.toml` matches what this release needs (`uv lock` if changed)
+- [ ] `talkpipe[libraries]` floor in `pyproject.toml` matches what this release needs (`uv lock` if changed)
 - [ ] CHANGELOG: `## In Development` → `## X.Y.Z (YYYY-MM-DD)`, fresh empty section above; merged via MR
 - [ ] Build the wheel and install it into a **new** virtual environment
 - [ ] Manual test — web UI (`vault-server --no-browser`, scratch `TALKPIPE_VAULT_HOME`, real chat model — Ollama, OpenAI or Anthropic — not eliza)

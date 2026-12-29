@@ -13,6 +13,9 @@ from typing import Annotated, Any
 from talkpipe.chatterlang import register_segment
 from talkpipe.llm.embedding import LLMEmbed
 from talkpipe.pipe.basic import AbstractFieldSegment, ToDict, fillTemplate
+from talkpipe.pipe.category import declare_category
+from talkpipe.pipe.check import declare_check
+from talkpipe.pipe.signature import declare_io
 from talkpipe.pipelines.vector_databases import SearchVectorDatabaseSegment
 from talkpipe.search.abstract import SearchResult
 from talkpipe.search.lancedb import LanceDBDocumentStore
@@ -20,12 +23,20 @@ from talkpipe.search.whoosh import WhooshFullTextIndex, WhooshIndexError, search
 from talkpipe.util.config import parse_key_value_str
 
 from . import folder_index, vault_metadata
+from .checks import VAULT_PARAMS, check_vault
 from .config import (
     DEFAULT_VECTOR_TABLE_NAME,
     get_retrieval_template,
     get_vector_db_path,
     get_whoosh_index_path,
     resolve_embedding_config,
+)
+from .declared import (
+    EMBEDDING_MODEL_CONFIGURED,
+    EMBEDDING_SOURCE_CONFIGURED,
+    VaultPath,
+    vault_search_io,
+    vault_text_search_io,
 )
 from .keyword_search import words_query
 from .search_results import (
@@ -186,6 +197,13 @@ class _FanOutTextSearch:
 
 
 @register_segment("vaultSearch")
+@declare_category(
+    "search",
+    title="Search a vault by meaning",
+    words="semantic vector similar find documents folder index",
+)
+@declare_check(check_vault, depends_on=VAULT_PARAMS)
+@declare_io(vault_search_io)
 class VaultSearch(_SearchesVaultPaths, AbstractFieldSegment):
     """
     Segment that performs semantic search on a vault's vector database.
@@ -207,7 +225,7 @@ class VaultSearch(_SearchesVaultPaths, AbstractFieldSegment):
     def __init__(
         self,
         vault_path: Annotated[
-            str | list[str],
+            VaultPath,
             "Vault path (LanceDB created by makevectordatabase), or a folder "
             "with a folder-mode index; a list searches them together",
         ],
@@ -223,10 +241,12 @@ class VaultSearch(_SearchesVaultPaths, AbstractFieldSegment):
         embedding_model: Annotated[
             str | None,
             "Model name for generating embeddings. If None, uses TalkPipe config or default.",
+            EMBEDDING_MODEL_CONFIGURED,
         ] = None,
         embedding_source: Annotated[
             str | None,
             "Source/provider for the embedding model (e.g., 'ollama', 'openai'). If None, uses TalkPipe config or default.",
+            EMBEDDING_SOURCE_CONFIGURED,
         ] = None,
         limit: Annotated[
             int | None,
@@ -314,6 +334,13 @@ class VaultSearch(_SearchesVaultPaths, AbstractFieldSegment):
 
 
 @register_segment("vaultTextSearch")
+@declare_category(
+    "search",
+    title="Search a vault by keyword",
+    words="full text words find documents folder index whoosh",
+)
+@declare_check(check_vault, depends_on=VAULT_PARAMS)
+@declare_io(vault_text_search_io)
 class VaultTextSearch(_SearchesVaultPaths, AbstractFieldSegment):
     """
     Segment that performs keyword search on a vault's Whoosh index.
@@ -333,7 +360,7 @@ class VaultTextSearch(_SearchesVaultPaths, AbstractFieldSegment):
     def __init__(
         self,
         vault_path: Annotated[
-            str | list[str],
+            VaultPath,
             "Vault path (LanceDB created by makevectordatabase), or a folder "
             "with a folder-mode index; a list searches them together",
         ],

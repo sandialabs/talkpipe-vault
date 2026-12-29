@@ -1,19 +1,18 @@
 import os
 import time
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from queue import Empty, Queue
-from typing import Annotated, Any
+from typing import Annotated
 
 from talkpipe import register_source, source
-from watchdog.events import (
-    FileSystemEvent,
-    FileSystemEventHandler,
-    PatternMatchingEventHandler,
-)
+from talkpipe.pipe.category import declare_category
+from talkpipe.pipe.signature import PathStr
+from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 from watchdog.observers.polling import PollingObserver
-from watchdog.utils.patterns import match_any_paths
+
+from talkpipe_vault.pipelines.declared import FileEvent
 
 # Common patterns for temp files, hidden files, editor backups, etc.
 COMMON_IGNORE_PATTERNS = [
@@ -32,11 +31,47 @@ COMMON_IGNORE_PATTERNS = [
 ]
 
 
+def path_matches(
+    path: str,
+    included: list[str] | None = None,
+    excluded: list[str] | None = None,
+    *,
+    case_sensitive: bool = True,
+) -> bool:
+    """Whether *path* matches one of the *included* patterns (all paths when
+    there are none) and none of the *excluded* ones.
+
+    A pattern is matched from the right of the path, so ``*.txt`` matches a
+    text file in any folder and ``.*`` any hidden name. That is what
+    watchdog's own matching did up to version 6; from version 7 it matches
+    the whole path, where ``*`` does not cross a folder, so the same
+    patterns stop matching files in subfolders and stop excluding temporary
+    files. The vault does its own matching to mean the same thing with
+    either.
+    """
+    pure: PurePosixPath | PureWindowsPath
+    if case_sensitive:
+        pure = PurePosixPath(path)
+    else:
+        # PureWindowsPath compares without regard to case
+        pure = PureWindowsPath(path)
+        included = None if included is None else [p.lower() for p in included]
+        excluded = None if excluded is None else [p.lower() for p in excluded]
+    if included is not None and not any(pure.match(p) for p in included):
+        return False
+    return not any(pure.match(p) for p in excluded or ())
+
+
 @register_source("fileWatcher")
+@declare_category(
+    "input",
+    title="Watch a folder for file changes",
+    words="watch monitor created modified deleted events files",
+)
 @source()
 def file_watcher(
     path: Annotated[
-        str, "Path to watch (can include glob pattern like '/path/to/dir/*.txt')"
+        PathStr, "Path to watch (can include glob pattern like '/path/to/dir/*.txt')"
     ],
     patterns: Annotated[list[str] | None, "List of glob patterns to match"] = None,
     ignore_patterns: Annotated[
@@ -49,7 +84,7 @@ def file_watcher(
     max_events: Annotated[int | None, "Maximum number of events to process"] = None,
     polling: Annotated[bool, "Use polling-based observer"] = False,
     ignore_common: Annotated[bool, "Ignore common temp/hidden files"] = True,
-) -> Iterator[dict[str, Any]]:
+) -> Iterator[FileEvent]:
     """
     Source that watches a directory for file changes and emits file events.
 
@@ -119,36 +154,52 @@ def file_watcher(
     else:
         final_ignore_patterns = ignore_patterns
 
-    event_queue: Queue[dict[str, Any]] = Queue()
+    event_queue: Queue[FileEvent] = Queue()
 
-    class WatchdogHandler(PatternMatchingEventHandler):
-        def __init__(self, queue: Queue[dict[str, Any]]) -> None:
-            super().__init__(
-                patterns=final_patterns,
-                ignore_patterns=final_ignore_patterns,
-                ignore_directories=ignore_directories,
-                case_sensitive=case_sensitive,
-            )
+    class WatchdogHandler(FileSystemEventHandler):
+        def __init__(self, queue: Queue[FileEvent]) -> None:
+            super().__init__()
             self.queue = queue
 
+        def dispatch(self, event: FileSystemEvent) -> None:
+            # Filtered here, not by watchdog's PatternMatchingEventHandler:
+            # see path_matches.
+            if ignore_directories and event.is_directory:
+                return
+            paths = [
+                os.fsdecode(path)
+                for path in (getattr(event, "dest_path", ""), event.src_path)
+                if path
+            ]
+            if any(
+                path_matches(
+                    path,
+                    final_patterns,
+                    final_ignore_patterns,
+                    case_sensitive=case_sensitive,
+                )
+                for path in paths
+            ):
+                super().dispatch(event)
+
         def on_created(self, event: FileSystemEvent) -> None:
-            self.queue.put({"event": "created", "path": event.src_path})
+            self.queue.put({"event": "created", "path": os.fsdecode(event.src_path)})
 
         def on_modified(self, event: FileSystemEvent) -> None:
-            self.queue.put({"event": "modified", "path": event.src_path})
+            self.queue.put({"event": "modified", "path": os.fsdecode(event.src_path)})
 
         def on_deleted(self, event: FileSystemEvent) -> None:
-            self.queue.put({"event": "deleted", "path": event.src_path})
+            self.queue.put({"event": "deleted", "path": os.fsdecode(event.src_path)})
 
         # on_moved: handled by MoveOnlyHandler (bypasses pattern filter on src_path)
 
     # Move-only handler: receives ALL move events without pattern filtering.
-    # PatternMatchingEventHandler can filter out moves when src_path is outside
+    # A pattern filter can drop a move whose src_path is outside
     # the watch tree (e.g., mv from /tmp, drag-and-drop from file manager).
     class MoveOnlyHandler(FileSystemEventHandler):
         def __init__(
             self,
-            queue: Queue[dict[str, Any]],
+            queue: Queue[FileEvent],
             watch_path: str,
             ignore_dirs: bool,
             patterns: list[str] | None,
@@ -173,10 +224,10 @@ def file_watcher(
                 dest.startswith(self.watch_path + os.sep) or dest == self.watch_path
             ):
                 return
-            if not match_any_paths(
-                [dest_path],
-                included_patterns=self.patterns,
-                excluded_patterns=self.ignore_patterns,
+            if not path_matches(
+                dest_path,
+                self.patterns,
+                self.ignore_patterns,
                 case_sensitive=self.case_sensitive,
             ):
                 return

@@ -32,7 +32,10 @@ from typing import Annotated, Any
 from pydantic import BaseModel
 from talkpipe.chatterlang import register_segment
 from talkpipe.llm.chat import LLMPrompt
+from talkpipe.pipe.category import declare_category
+from talkpipe.pipe.check import declare_check
 from talkpipe.pipe.core import AbstractSegment
+from talkpipe.pipe.signature import declare_io
 from talkpipe.search.abstract import SearchResult
 from talkpipe.util.config import parse_key_value_str
 from talkpipe.util.data_manipulation import assign_property, extract_property
@@ -40,7 +43,9 @@ from talkpipe_agents import Finding, FindingsJudge
 from talkpipe_agents import parse_judgements as parse_decisions
 from talkpipe_agents.findings import DEFAULT_MAX_CHARS, JUDGE_SYSTEM_PROMPT
 
+from .checks import check_chat
 from .config import get_chat_model, get_chat_source
+from .declared import CHAT_MODEL_CONFIGURED, CHAT_SOURCE_CONFIGURED, judge_io
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +107,13 @@ def search_findings(
 
 
 @register_segment("judgeSearchResults")
+@declare_category(
+    "search",
+    title="Have a model judge search results",
+    words="relevance keep ignore rerank filter question",
+)
+@declare_check(check_chat, depends_on=("chat_model", "chat_source"))
+@declare_io(judge_io)
 class JudgeSearchResults(AbstractSegment):
     """
     Segment that has a language model judge search results against a question.
@@ -148,10 +160,12 @@ class JudgeSearchResults(AbstractSegment):
         chat_model: Annotated[
             str | None,
             "Model that judges. If None, uses TalkPipe config or default.",
+            CHAT_MODEL_CONFIGURED,
         ] = None,
         chat_source: Annotated[
             str | None,
             "Source/provider of the judging model. If None, uses TalkPipe config or default.",
+            CHAT_SOURCE_CONFIGURED,
         ] = None,
         max_chars: Annotated[
             int, "How much of each result's text the judge is shown."

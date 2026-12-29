@@ -38,7 +38,13 @@ dependencies = [
     # indexing does not print file paths and progress dots to the console.
     # 1.2.0 added build_rag_database(chunks=), which folder mode embeds
     # through. Also above the security floor of 1.1.0 (pymongo>=4.18.2, pypdf>=6.19.0).
-    "talkpipe[all]>=1.3.0",
+    # 1.5.0b2: what the ChatterLang Composer reads of a component (its
+    # category, the types it takes and emits, the checks it offers) and the
+    # talkpipe.composer.recipes entry point. The `libraries` extra is talkpipe
+    # with every provider and reader but without the Composer's Qt, which
+    # `all` has included since 1.5: a server or a container needs no
+    # desktop toolkit. For the Composer: pip install "talkpipe[composer]".
+    "talkpipe[libraries]>=1.5.0b2",
     # Agent-driven result selection on the Search page (llmAgent + tool
     # registry). 0.1.1 retries a tool call the model server could not parse
     # instead of ending the agent run; 0.2.0 adds the findings loop (finding
@@ -46,8 +52,9 @@ dependencies = [
     # built on; 0.3.0's judge keeps by default and ranks the kept list,
     # displacing the weakest finding at the cap; 0.4.0 adds first_tool/seed
     # (judging a call made before the agent), the structural verdict and
-    # the run's ending the plain-search-first mode is built on.
-    "talkpipe-agents>=0.4.0",
+    # the run's ending the plain-search-first mode is built on; 0.5.0b1 is
+    # the first for talkpipe 1.5 (its own declarations, check_agent_model).
+    "talkpipe-agents>=0.5.0b1",
     "fastapi[standard]>=0.109.1",  # security floor
     "uvicorn>=0.24.0",
     "jinja2>=3.1.6",  # security floor
@@ -68,6 +75,9 @@ dev = [
     "pytest-cov>=4.0.0",
     "pytest-asyncio>=0.23.0",
     "httpx>=0.24.0",  # For testing FastAPI endpoints
+    # The ChatterLang Composer, to try the vault's components and recipes in
+    # it and so mypy checks talkpipe_vault.composer. Not a runtime dependency.
+    "talkpipe[composer]>=1.5.0b2",
     # Lint/type tools are pinned to a minor series on purpose: ruff promotes
     # new rules and mypy adds checks in minor releases, and CI resolves fresh,
     # so an open floor would turn a tool release into a red build. Bump the
@@ -109,6 +119,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 "*" = ["*.html", "*.css", "*.js", "*.json", "*.tcss"]
 "talkpipe_vault.apps" = ["templates/**/*", "static/**/*"]
+"talkpipe_vault" = ["samples/**/*"]
 
 [tool.setuptools_scm]
 # Use defaults
@@ -241,6 +252,11 @@ skips = ["*/test_*.py", "*/conftest.py"]
 
 [project.entry-points."talkpipe.plugins"]
 talkpipe_vault = "talkpipe_vault.initialize_plugin"
+
+# Starter workflows for the vault in the Recipes tab of talkpipe's ChatterLang
+# Composer. Only the Composer loads it, so a server or a script never imports Qt.
+[project.entry-points."talkpipe.composer.recipes"]
+vault = "talkpipe_vault.composer:RECIPES"
 
 [project.entry-points."talkpipe.sources"]
 fileWatcher = "talkpipe_vault.watchdog:file_watcher"

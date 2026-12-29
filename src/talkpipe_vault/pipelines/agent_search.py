@@ -62,6 +62,9 @@ from talkpipe.chatterlang import register_segment
 from talkpipe.data.extraction import ReadFile
 from talkpipe.llm.chat import LLMPrompt
 from talkpipe.pipe.basic import AbstractFieldSegment
+from talkpipe.pipe.category import declare_category
+from talkpipe.pipe.check import declare_check
+from talkpipe.pipe.signature import declare_io
 from talkpipe.pipelines.basic_rag import AppendRAGSources, ConstructRAGPrompt
 from talkpipe.search.abstract import SearchResult
 from talkpipe.util.config import parse_key_value_str
@@ -74,6 +77,7 @@ from talkpipe_agents import (
 )
 
 from .agent_tools import SearchBackend, build_tools, parse_tool_names
+from .checks import CHAT_PARAMS, check_vault_and_agent
 from .config import (
     RAG_PROMPT_DIRECTIVE,
     RAG_SYSTEM_PROMPT,
@@ -81,6 +85,14 @@ from .config import (
     get_chat_source,
     get_vector_db_path,
     get_whoosh_index_path,
+)
+from .declared import (
+    CHAT_MODEL_CONFIGURED,
+    CHAT_SOURCE_CONFIGURED,
+    EMBEDDING_MODEL_CONFIGURED,
+    EMBEDDING_SOURCE_CONFIGURED,
+    VaultPath,
+    agent_outcome_io,
 )
 from .judge_results import JudgeSearchResults, search_findings
 from .keyword_search import ExtractSearchKeywords
@@ -241,6 +253,13 @@ def _print_progress(message: str) -> None:
 
 
 @register_segment("vaultAgentSearch")
+@declare_category(
+    "search",
+    title="Let an agent search a vault",
+    words="agent iterative judge select results documents folder",
+)
+@declare_check(check_vault_and_agent, depends_on=CHAT_PARAMS)
+@declare_io(agent_outcome_io(AgentSearchOutcome, response=False))
 class AgentVaultSearch(AbstractFieldSegment):
     """
     Segment that lets an agent select a vault's search results iteratively.
@@ -263,7 +282,7 @@ class AgentVaultSearch(AbstractFieldSegment):
     def __init__(
         self,
         vault_path: Annotated[
-            str | list[str],
+            VaultPath,
             "Vault path (LanceDB created by makevectordatabase), or a folder "
             "with a folder-mode index; a list searches them together",
         ],
@@ -279,18 +298,22 @@ class AgentVaultSearch(AbstractFieldSegment):
         embedding_model: Annotated[
             str | None,
             "Model name for generating embeddings. If None, uses TalkPipe config or default.",
+            EMBEDDING_MODEL_CONFIGURED,
         ] = None,
         embedding_source: Annotated[
             str | None,
             "Source/provider for the embedding model. If None, uses TalkPipe config or default.",
+            EMBEDDING_SOURCE_CONFIGURED,
         ] = None,
         chat_model: Annotated[
             str | None,
             "Model the agent reasons (and, for vaultAgentChat, answers) with. If None, uses TalkPipe config or default.",
+            CHAT_MODEL_CONFIGURED,
         ] = None,
         chat_source: Annotated[
             str | None,
             "Source/provider of the agent's model. If None, uses TalkPipe config or default.",
+            CHAT_SOURCE_CONFIGURED,
         ] = None,
         tools: Annotated[
             str | list[str] | None,
@@ -574,6 +597,12 @@ class AgentVaultSearch(AbstractFieldSegment):
 
 
 @register_segment("vaultAgentChat")
+@declare_category(
+    "search",
+    title="Answer from a vault with an agent",
+    words="agent rag question ask documents sources chat folder",
+)
+@declare_io(agent_outcome_io(AgentChatOutcome, response=True))
 class AgentVaultChat(AgentVaultSearch):
     """
     Segment that answers a question from chunks an agent selected.

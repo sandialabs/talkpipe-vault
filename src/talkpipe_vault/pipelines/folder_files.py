@@ -25,9 +25,8 @@ from typing import Any
 from talkpipe.data.extraction import global_extractor_registry
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
-from watchdog.utils.patterns import match_any_paths
 
-from talkpipe_vault.watchdog import COMMON_IGNORE_PATTERNS
+from talkpipe_vault.watchdog import COMMON_IGNORE_PATTERNS, path_matches
 
 from .config import FOLDER_INDEX_DIRNAME
 
@@ -273,7 +272,7 @@ def covering_subtrees(subtrees: Iterable[str]) -> list[str]:
 def changed_relpath(root: Path, path: str) -> str:
     """*path* relative to *root* when a change to it matters, else "".
 
-    watchdog's pattern matching looks only at a path's last component, so a
+    The ignore patterns are matched against a path's last component, so a
     ``.*`` ignore does not stop events from inside ``.tpvault`` or ``.git``;
     any path with a hidden component is dropped here instead, or an index's
     own writes would keep re-triggering its indexer.
@@ -284,9 +283,7 @@ def changed_relpath(root: Path, path: str) -> str:
         return ""
     if rel in ("", ".") or is_hidden(rel):
         return ""
-    if not match_any_paths(
-        [path], excluded_patterns=COMMON_IGNORE_PATTERNS, case_sensitive=False
-    ):
+    if not path_matches(path, None, COMMON_IGNORE_PATTERNS, case_sensitive=False):
         return ""
     return rel
 
@@ -306,10 +303,8 @@ def document_files(
         rel = path.relative_to(root).as_posix()
         if is_hidden(rel) or path.suffix[1:].lower() not in extensions:
             return
-        if not match_any_paths(
-            [str(path)],
-            excluded_patterns=COMMON_IGNORE_PATTERNS,
-            case_sensitive=False,
+        if not path_matches(
+            str(path), None, COMMON_IGNORE_PATTERNS, case_sensitive=False
         ):
             return
         try:

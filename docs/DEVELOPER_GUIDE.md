@@ -210,6 +210,59 @@ How to read it when building something of your own:
 - **Chunk ids** are the same in both of an index's stores, so a keyword hit
   and a semantic hit for the same chunk dedupe by `doc_id`.
 
+## In the ChatterLang Composer
+
+TalkPipe's desktop workflow builder, the
+[ChatterLang Composer](https://github.com/sandialabs/talkpipe/blob/main/docs/api-reference/chatterlang-composer.md),
+knows the vault's components once both are installed. The Composer needs Qt,
+which the vault does not install:
+
+```bash
+pip install talkpipe-vault "talkpipe[composer]"
+chatterlang_composer
+```
+
+- **The component list** has the search and answer components under
+  **Search documents** and `folderChanges` and `fileWatcher` under **Where
+  items come from**, each with a title ("Search a vault by meaning", "Answer
+  from a vault", …) and words the search box matches.
+- **What can come next.** Each component says what it takes and emits, so
+  the Composer offers `indexFolder` after a step that emits a folder path,
+  the four search and answer segments after a question, and `readFile` with
+  `field="path"` after `folderChanges`. It does not offer
+  `mergeSearchResults` after a plain string.
+- **Check** on a search or answer step looks at the folder it names without
+  running anything: whether it exists, whether it has an index, and how many
+  files the index covers. On `vaultChat`, the agent segments,
+  `extractSearchKeywords` and `judgeSearchResults` it also checks that the
+  chat model answers.
+- **Model parameters** show the configuration key that fills them when left
+  empty (`default_model_name`, `default_embedding_model_source`, …) and the
+  vault's own default behind it.
+- **The Recipes tab** lists five recipes named "Vault: …" after the
+  Composer's own:
+
+| Recipe | What it shows |
+|---|---|
+| Vault: index a folder of your documents | asks for a folder and indexes it with `indexFolder` |
+| Vault: search notes by meaning | `vaultSearch` with one hit per question |
+| Vault: ask your notes a question | `vaultChat` with `keyword_search=True`, on a dict item |
+| Vault: keyword and meaning together | `vaultSearch` and `vaultTextSearch` fused by `mergeSearchResults` |
+| Vault: an agent gathers what answers | `vaultAgentChat` on a question no single passage answers |
+
+All but the first run on four short, made-up notes that come with the
+package (`talkpipe_vault/samples/notes`), whose index is kept in the vault's
+data folder. They use the models set in **Edit ▸ Settings**, or the vault's
+defaults when none is set. Once a folder of your own is indexed, put its
+path in `vault_path`. The agent recipe needs a model that calls tools
+reliably; a small local model may search poorly or stop early.
+
+A package of your own adds recipes the same way: a tuple of
+`talkpipe.app.composer.api.Recipe(name, summary, script)` named under
+`[project.entry-points."talkpipe.composer.recipes"]`, in a module nothing
+else imports, since that import loads Qt (`talkpipe_vault/composer.py` and
+`talkpipe_vault/recipes.py` are the vault's).
+
 ## Indexing
 
 ### Index a folder once: `indexFolder`
@@ -861,6 +914,14 @@ is the reference; the vault's own components follow it:
   `myName = "my_package.module:my_function"` under
   `[project.entry-points."talkpipe.segments"]` (or `"talkpipe.sources"`) in
   `pyproject.toml`, so a fresh process resolves the name.
+- Say what it is for and what it takes and emits, which is what the
+  [Composer](#in-the-chatterlang-composer) shows and plans with:
+  `@declare_category` with a title, and item types on the function (or
+  `@declare_io` when the output depends on a parameter such as `set_as`).
+  The vault keeps its item shapes and signatures in `pipelines/declared.py`
+  and its **Check** functions in `pipelines/checks.py`. Run the tests with
+  `TALKPIPE_CHECK_SIGNATURES=1` to fail on a component that emits something
+  other than it declares.
 
 The whole of a function segment that drops search hits mentioning a term,
 for a pipeline such as `vaultSearch[...] | redactTerm[term="DRAFT"]`:
@@ -870,14 +931,17 @@ from collections.abc import Iterable, Iterator
 from typing import Annotated
 
 from talkpipe import register_segment, segment
+from talkpipe.pipe.category import declare_category
+from talkpipe.search.abstract import SearchResult
 
 
 @register_segment("redactTerm")
+@declare_category("search", title="Drop hits that mention a term", words="redact remove")
 @segment()
 def redact_term(
-    items: Iterable,
+    items: Iterable[list[SearchResult]],
     term: Annotated[str, "Drop any hit whose content contains this text"] = "DRAFT",
-) -> Iterator:
+) -> Iterator[list[SearchResult]]:
     """Expects a list of SearchResult per item, as vaultSearch emits; emits the
     list without the hits whose document content contains the term."""
     for hits in items:
@@ -970,6 +1034,8 @@ src/talkpipe_vault/
 │   ├── search_results.py           # Result shape, merge, reciprocal rank fusion, filter
 │   ├── keyword_search.py           # searchLance, extractSearchKeywords, keyword queries
 │   ├── judge_results.py            # judgeSearchResults: a chat model's verdict on each hit
+│   ├── declared.py                 # What each component takes and emits, for the Composer
+│   ├── checks.py                   # What a step's Check looks at, before anything runs
 │   ├── vault_paths.py              # Folders → indexes, searchable checks, the segments' shared base
 │   ├── vault_search.py             # vaultSearch, vaultTextSearch (fan-out over several indexes)
 │   ├── vault_chat.py               # vaultChat
@@ -988,7 +1054,10 @@ src/talkpipe_vault/
 │                                   #   (vault-index CLI), user_settings.py, credentials.py,
 │                                   #   access_control.py, templates/
 ├── tui/                            # vault-tui: app.py, service.py, app.tcss
-└── watchdog.py                     # fileWatcher
+├── recipes.py                      # The Composer recipes, as plain data
+├── composer.py                     # The same as the Composer's Recipe objects (imports Qt)
+├── samples/notes/                  # Four made-up notes the recipes search
+└── watchdog.py                     # fileWatcher, and path_matches
 ```
 
 `CLAUDE.md` at the repository root describes the internals in more depth

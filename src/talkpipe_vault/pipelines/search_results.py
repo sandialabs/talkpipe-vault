@@ -13,12 +13,15 @@ from collections.abc import Iterable, Iterator
 from typing import Annotated, Any
 
 from talkpipe.chatterlang import register_segment
+from talkpipe.pipe.category import declare_category
 from talkpipe.pipe.core import AbstractSegment
+from talkpipe.pipe.signature import declare_io
 from talkpipe.search.abstract import SearchResult
 from talkpipe.util.config import parse_key_value_str
 from talkpipe.util.data_manipulation import assign_property, extract_property
 
 from . import retrieval_filter
+from .declared import filter_io, merge_io
 
 logger = logging.getLogger(__name__)
 
@@ -128,6 +131,12 @@ def reciprocal_rank_fusion(
 
 
 @register_segment("mergeSearchResults")
+@declare_category(
+    "search",
+    title="Merge search results",
+    words="combine fuse hybrid rrf rank deduplicate lists",
+)
+@declare_io(merge_io)
 class MergeSearchResults(AbstractSegment):
     """
     Segment that merges search-result lists from several fields into one list.
@@ -216,6 +225,12 @@ class MergeSearchResults(AbstractSegment):
 
 
 @register_segment("filterSearchResults")
+@declare_category(
+    "search",
+    title="Filter search results with a script",
+    words="keep drop transform redact chatterlang",
+)
+@declare_io(filter_io)
 class SearchResultFilter(AbstractSegment):
     """
     Segment that runs a user-supplied ChatterLang script over search results.

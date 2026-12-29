@@ -18,6 +18,7 @@ from talkpipe_vault.pipelines.config import (
     FOLDER_INDEX_DIRNAME,
     get_whoosh_index_path,
 )
+from talkpipe_vault.pipelines.folder_files import document_files
 from tests.conftest import FAKE_EMBEDDING_SOURCE
 
 WORDS = [
@@ -428,6 +429,12 @@ def test_change_events_ignore_hidden_and_index_paths(docs, vault_home, fake_embe
     assert not folder.changes.dirty
     folder.note_change(str(root / "sub" / "new.md"))
     assert folder.changes.dirty == {"sub/new.md"}
+    # an editor's or Office's temporary file is not a document either
+    (root / "sub" / "~$report.txt").write_text("lock file")
+    (root / "sub" / "report.txt").write_text("the report")
+    found = document_files(root, "sub", {"txt", "md"})
+    assert "sub/report.txt" in found
+    assert "sub/~$report.txt" not in found
 
 
 def _wait_for(folder, predicate, timeout=60.0):

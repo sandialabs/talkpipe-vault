@@ -5,7 +5,7 @@ from threading import Thread
 
 from talkpipe import compile
 
-from talkpipe_vault.watchdog import file_watcher
+from talkpipe_vault.watchdog import COMMON_IGNORE_PATTERNS, file_watcher, path_matches
 
 
 class TestFileWatcher:
@@ -338,9 +338,13 @@ class TestFileWatcher:
             time.sleep(0.5)
 
             # Create files with different extensions
+            # one of them in a subfolder: a pattern matches a file in any
+            # folder below the watched one (watchdog 7 no longer does that)
+            (Path(tmpdir) / "sub").mkdir()
+            time.sleep(0.2)
             txt_file = Path(tmpdir) / "test.txt"
             md_file = Path(tmpdir) / "test.md"
-            txt_file2 = Path(tmpdir) / "test2.txt"
+            txt_file2 = Path(tmpdir) / "sub" / "test2.txt"
 
             txt_file.write_text("Text file")
             time.sleep(0.2)
@@ -748,3 +752,16 @@ class TestFileWatcher:
 
         assert len(results) == 1
         assert results[0]["event"] == "created"
+
+
+def test_patterns_match_a_file_in_any_folder():
+    """Patterns are matched from the right of the path, whatever the
+    installed watchdog does with its own."""
+    assert path_matches("/a/b/x.txt", ["*.txt"])
+    assert not path_matches("/a/b/x.md", ["*.txt"])
+    assert path_matches("/a/b/x.txt", ["b/*.txt"])
+    assert path_matches("/a/b/x.txt")
+    for name in ("x.txt.swp", "~$report.docx", ".hidden.txt", "x.txt~", "#x.txt#"):
+        assert not path_matches(f"/a/b/{name}", None, COMMON_IGNORE_PATTERNS), name
+    assert not path_matches("/a/B/X.TXT", ["*.txt"], case_sensitive=True)
+    assert path_matches("/a/B/X.TXT", ["*.txt"], case_sensitive=False)

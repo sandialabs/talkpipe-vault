@@ -16,16 +16,25 @@ from talkpipe import segment
 from talkpipe.chatterlang import register_segment
 from talkpipe.llm.chat import LLMPrompt
 from talkpipe.pipe.basic import AbstractFieldSegment
+from talkpipe.pipe.category import declare_category
+from talkpipe.pipe.check import declare_check
 from talkpipe.pipe.core import is_metadata
 from talkpipe.pipe.metadata import Flush
+from talkpipe.pipe.signature import STR, PathStr, declare_io, field_io
 from talkpipe.search.lancedb import LanceDBDocumentStore
 from talkpipe.util.data_manipulation import assign_property, extract_property
 
+from .checks import check_chat
 from .config import (
     DEFAULT_VECTOR_TABLE_NAME,
     KEYWORD_EXTRACTION_SYSTEM_PROMPT,
     get_chat_model,
     get_chat_source,
+)
+from .declared import (
+    CHAT_MODEL_CONFIGURED,
+    CHAT_SOURCE_CONFIGURED,
+    search_lance_io,
 )
 from .search_results import normalize_document_cell
 
@@ -60,11 +69,17 @@ def _run_fts_search(table: Any, query: str, limit: int) -> list[dict[str, Any]]:
 
 
 @register_segment("searchLance")
+@declare_category(
+    "search",
+    title="Search by word in LanceDB",
+    words="keyword full text fts find lancedb",
+)
+@declare_io(search_lance_io)
 @segment(process_metadata=True)
 def searchLance(
     queries: Annotated[Iterable[Any], "Iterator of query strings"],
     path: Annotated[
-        str,
+        PathStr,
         "Path to LanceDB directory containing the target table",
     ],
     table_name: Annotated[str, "Table name to search"] = DEFAULT_VECTOR_TABLE_NAME,
@@ -175,6 +190,13 @@ def words_query(text: str, max_words: int = 12) -> str:
 
 
 @register_segment("extractSearchKeywords")
+@declare_category(
+    "search",
+    title="Turn a question into search keywords",
+    words="keyword query model extract full text",
+)
+@declare_check(check_chat, depends_on=("chat_model", "chat_source"))
+@declare_io(lambda p: field_io(p, STR, STR, converts=True))
 class ExtractSearchKeywords(AbstractFieldSegment):
     """
     Segment that turns a natural-language question into a full-text search query.
@@ -203,10 +225,12 @@ class ExtractSearchKeywords(AbstractFieldSegment):
         chat_model: Annotated[
             str | None,
             "Model name for keyword extraction. If None, uses TalkPipe config or default.",
+            CHAT_MODEL_CONFIGURED,
         ] = None,
         chat_source: Annotated[
             str | None,
             "Source/provider for the extraction model (e.g., 'ollama', 'openai'). If None, uses TalkPipe config or default.",
+            CHAT_SOURCE_CONFIGURED,
         ] = None,
         max_keywords: Annotated[
             int, "Maximum number of keywords to include in the query."

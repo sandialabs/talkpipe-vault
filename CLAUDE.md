@@ -6,6 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - When commenting segments or sources, do not include the parameters in the code comment.
   Include a description of the data structure that it expects.
 - For sources and segments, parameters should be defined using the Annotated typing convention.
+- Every source and segment says what it is for and what it takes and emits, under its
+  `@register_...` line: `@declare_category` (with a `title` and `words`) and `@declare_io` with a
+  signature from `pipelines/declared.py`, and `@declare_check` where a step can be checked before
+  it runs. `tests/talkpipe_vault/test_declarations.py` fails for one without them. After changing
+  what a component emits, run `TALKPIPE_CHECK_SIGNATURES=1 pytest`.
 - Commit messages must not include attribution to Claude (no "Co-Authored-By: Claude"
   trailers or "Generated with Claude Code" lines).
 
@@ -18,8 +23,8 @@ built on the TalkPipe framework and demonstrates real-world usage of its composa
 - **Package**: `talkpipe-vault`
 - **Module**: `talkpipe_vault`
 - **Python**: 3.11.4+ required
-- **TalkPipe**: >=1.3.0 (`talkpipe[all]`; indexing passes `quiet=True` so it prints no paths or dots; ships `py.typed`, so mypy checks against its real signatures)
-- **talkpipe-agents**: >=0.4.0 (from PyPI) — the `llmAgent`/Strands layer and the findings loop
+- **TalkPipe**: >=1.5.0b2 (`talkpipe[libraries]`: every provider and reader, without the Composer's Qt that `all` includes; the `dev` extra adds `talkpipe[composer]`. 1.5 is what the components' categories, item types, checks and the Composer recipes need; ships `py.typed`, so mypy checks against its real signatures)
+- **talkpipe-agents**: >=0.5.0b1 (from PyPI) — the `llmAgent`/Strands layer and the findings loop
   behind agent search. No `py.typed`, so it is in the mypy `ignore_missing_imports` list.
 - **Status**: Alpha (active development)
 - **License**: Apache 2.0
@@ -30,7 +35,10 @@ built on the TalkPipe framework and demonstrates real-world usage of its composa
 src/talkpipe_vault/
 ├── __init__.py                 # Package initialization
 ├── initialize_plugin.py        # talkpipe.plugins entry point (no-op; entry points do the work)
-├── watchdog.py                 # File system monitoring (fileWatcher source)
+├── watchdog.py                 # File system monitoring (fileWatcher source); path_matches, the pattern matching the watcher and folder mode share
+├── recipes.py                  # The vault's ChatterLang Composer recipes, as plain data (no Qt)
+├── composer.py                 # talkpipe.composer.recipes entry point: the recipes as Composer Recipe objects (imports Qt; only the Composer loads it)
+├── samples/notes/              # Four made-up notes the recipes index and search
 ├── apps/
 │   ├── query.py                # FastAPI web application: routes, page rendering, run_app; re-exports the modules below
 │   ├── state.py                # AppState + _state singleton, effective settings, the folder scheduler and index paths, config status
@@ -56,6 +64,8 @@ src/talkpipe_vault/
     ├── search_results.py       # Result shape: normalize, mergeSearchResults, reciprocal rank fusion, filterSearchResults
     ├── keyword_search.py       # searchLance, extractSearchKeywords, keyword-query helpers
     ├── judge_results.py        # judgeSearchResults: an LLM judge over a search's hits
+    ├── declared.py             # Item shapes (TypedDicts with Content/Meta) and the @declare_io signature of every source and segment
+    ├── checks.py               # @declare_check functions: is the vault searchable, does the chat model answer
     ├── vault_paths.py          # resolve_vault_paths, check_searchable, _SearchesVaultPaths, _IndexView
     ├── vault_search.py         # vaultSearch, vaultTextSearch and the fan-out searches
     ├── vault_chat.py           # vaultChat
@@ -221,6 +231,27 @@ Sources: `fileWatcher`, `watchIntoVectorDB`, `listIntoVectorDB` (watcher ones ex
 Segments: `buildVectorDBFromPaths`, `vaultSearch`, `vaultChat`, `vaultTextSearch`,
 `searchLance`, `extractSearchKeywords`, `mergeSearchResults`, `filterSearchResults`,
 `judgeSearchResults`, `vaultAgentSearch`, `vaultAgentChat`, `indexFolder`.
+
+**Declarations for the ChatterLang Composer** (talkpipe 1.5). Each of these carries a category
+(`search`, or `input` for `folderChanges` and `fileWatcher`), a title, and a signature the
+Composer plans with ("what can come next", the types on the connectors). The signatures and the
+item shapes (`FolderStatus`, `FolderChange`, `FileEvent`, `KeywordHit`, `Judgement`,
+`AnswerWithBackground`, `StoredChunk`, and hand-built records for the agent outcome dataclasses)
+are in `pipelines/declared.py`; a signature is a function of the step's parameters wherever
+`set_as`, `multi_emit` or `include_background` changes the output. Two things to know there:
+the module has no `from __future__ import annotations` (with it a TypedDict cannot tell which
+keys are `NotRequired`), and a signature must cope with a required parameter not yet filled in
+(the Composer asks before the user has typed it), which `_stores` does for `set_as`.
+`pipelines/checks.py` holds the checks: `check_vault` (folders exist and are indexed, via
+`check_searchable`), then the chat model for the segments that call one. Model parameters are
+marked `ConfiguredBy` with talkpipe's key and the vault's default, so the Composer shows what
+fills an empty one. The Composer recipes are `recipes.py` (plain data, tested offline in
+`tests/talkpipe_vault/test_recipes.py`) and `composer.py` (the entry point; importing it loads Qt).
+
+**Pattern matching is the vault's own** (`watchdog.path_matches`): a pattern such as `*.swp` or
+`~$*` is matched from the right of the path. watchdog 7 matches its patterns against the whole
+path, so `PatternMatchingEventHandler` and `match_any_paths` no longer do that; do not go back to
+them.
 
 ## Folder mode
 

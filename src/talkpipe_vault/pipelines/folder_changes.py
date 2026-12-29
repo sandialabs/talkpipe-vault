@@ -30,7 +30,10 @@ from typing import Annotated, Any
 
 import filelock
 from talkpipe import register_source, source
+from talkpipe.pipe.category import declare_category
+from talkpipe.pipe.signature import PathStr
 
+from .declared import FolderChange
 from .folder_files import (
     ChangeTracker,
     covering_subtrees,
@@ -142,13 +145,13 @@ class FolderChanges:
         """The subtrees to compare now ([""] is the whole folder), or None."""
         return self.tracker.due(now)
 
-    def changes(self, subtrees: list[str]) -> Iterator[dict[str, Any]]:
+    def changes(self, subtrees: list[str]) -> Iterator[FolderChange]:
         """Yield an item for every difference at or below *subtrees*."""
         extensions = supported_extensions()
         for subtree in covering_subtrees(subtrees):
             yield from self._compare(subtree, extensions)
 
-    def _compare(self, subtree: str, extensions: set[str]) -> Iterator[dict[str, Any]]:
+    def _compare(self, subtree: str, extensions: set[str]) -> Iterator[FolderChange]:
         assert self._conn is not None  # nosec B101 - set by open()
         known = self._rows_under(subtree)
         for change in diff_files(self.root, subtree, known, extensions, hash_new=True):
@@ -178,7 +181,7 @@ class FolderChanges:
         rows = self._conn.execute(query, params).fetchall()
         return {row[0]: (row[1], row[2], row[3]) for row in rows}
 
-    def _item(self, event: str, rel: str) -> dict[str, Any]:
+    def _item(self, event: str, rel: str) -> FolderChange:
         return {
             "event": event,
             "path": str(self.root / rel),
@@ -188,20 +191,25 @@ class FolderChanges:
 
 
 @register_source("folderChanges")
+@declare_category(
+    "input",
+    title="Each document in a folder, then each change",
+    words="watch folder new changed deleted files stream documents",
+)
 @source()
 def folder_changes(
-    path: Annotated[str, "Folder to report on, with its whole tree"],
+    path: Annotated[PathStr, "Folder to report on, with its whole tree"],
     name: Annotated[
         str, "Name of this pipeline's record of what it has been sent"
     ] = DEFAULT_STREAM_NAME,
     state: Annotated[
-        str | None, "Path of the state file, in place of the name's default"
+        PathStr | None, "Path of the state file, in place of the name's default"
     ] = None,
     watch: Annotated[
         bool, "Keep reporting changes; False stops after the first pass"
     ] = True,
     max_events: Annotated[int | None, "Stop after this many items"] = None,
-) -> Iterator[dict[str, Any]]:
+) -> Iterator[FolderChange]:
     """Emit a folder's document files, then each change to them.
 
     Emits one dict per file:

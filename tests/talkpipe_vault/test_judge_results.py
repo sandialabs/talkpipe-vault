@@ -53,14 +53,21 @@ def fake_judge():
         def execute(self, prompt):
             control["prompts"].append(prompt)
             decide = control["decide"]
-            if callable(decide):
-                return decide(prompt)
-            return Judgements(
-                decisions=[
-                    Decision(id=label, keep=keep, reason=reason)
-                    for label, (keep, reason) in decide.items()
-                ]
+            reply = (
+                decide(prompt)
+                if callable(decide)
+                else Judgements(
+                    decisions=[
+                        Decision(id=label, keep=keep, reason=reason)
+                        for label, (keep, reason) in decide.items()
+                    ]
+                )
             )
+            # a chat model answers in text: LLMPrompt declares that it emits
+            # a string, which TALKPIPE_CHECK_SIGNATURES=1 holds it to
+            if isinstance(reply, Judgements):
+                return reply.model_dump_json()
+            return reply
 
     llm_config.registerPromptAdapter(FAKE_CHAT_SOURCE, _FakeJudgeAdapter)
     try:

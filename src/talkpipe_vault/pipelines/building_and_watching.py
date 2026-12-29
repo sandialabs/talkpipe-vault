@@ -11,8 +11,10 @@ from talkpipe.pipe.basic import (
     fillTemplate,
     setAs,
 )
+from talkpipe.pipe.category import declare_category
 from talkpipe.pipe.core import AbstractSource, Pipeline
 from talkpipe.pipe.io import DeleteFile, FileExistsFilter
+from talkpipe.pipe.signature import PathStr, declare_io
 from talkpipe.pipelines.vector_databases import MakeVectorDatabaseSegment
 from talkpipe.search.whoosh import indexWhoosh
 
@@ -25,6 +27,12 @@ from .config import (
     get_vector_db_path,
     get_whoosh_index_path,
     resolve_embedding_config,
+)
+from .declared import (
+    EMBEDDING_MODEL_CONFIGURED,
+    EMBEDDING_SOURCE_CONFIGURED,
+    StoredChunk,
+    build_from_paths_io,
 )
 
 
@@ -90,11 +98,17 @@ def _shingle_documents(
 
 
 @register_segment("buildVectorDBFromPaths")
+@declare_category(
+    "search",
+    title="Index files into a vector database (experimental)",
+    words="embed whoosh lancedb build paths chunks",
+)
+@declare_io(build_from_paths_io)
 @segment()
 def build_vector_db_from_paths(
     items: Any,
     vault_path: Annotated[
-        str,
+        PathStr,
         "Path to LanceDB directory (makevectordatabase-style). Whoosh full-text index stored at vault_path/fulltext_vault",
     ],
     overwrite: Annotated[
@@ -114,10 +128,12 @@ def build_vector_db_from_paths(
     embedding_model: Annotated[
         str | None,
         "Model name for generating embeddings. If None, uses TalkPipe config or default.",
+        EMBEDDING_MODEL_CONFIGURED,
     ] = None,
     embedding_source: Annotated[
         str | None,
         "Source/provider for the embedding model (e.g., 'ollama', 'openai'). If None, uses TalkPipe config or default.",
+        EMBEDDING_SOURCE_CONFIGURED,
     ] = None,
 ) -> Iterator[Any]:
     """
@@ -210,11 +226,16 @@ def build_vector_db_from_paths(
 
 
 @register_source("watchIntoVectorDB")
+@declare_category(
+    "search",
+    title="Watch a folder into a vector database (experimental)",
+    words="watch embed index lancedb whoosh files",
+)
 @source()
 def watch_into_vector_db(
     source_path: Annotated[str, "Path to watch"],
     vault_path: Annotated[
-        str,
+        PathStr,
         "Path to LanceDB directory (makevectordatabase-style). Whoosh full-text index stored at vault_path/fulltext_vault",
     ],
     patterns: Annotated[list[str] | None, "List of glob patterns to match"] = None,
@@ -240,12 +261,14 @@ def watch_into_vector_db(
     embedding_model: Annotated[
         str | None,
         "Model name for generating embeddings. If None, uses TalkPipe config or default.",
+        EMBEDDING_MODEL_CONFIGURED,
     ] = None,
     embedding_source: Annotated[
         str | None,
         "Source/provider for the embedding model (e.g., 'ollama', 'openai'). If None, uses TalkPipe config or default.",
+        EMBEDDING_SOURCE_CONFIGURED,
     ] = None,
-) -> Iterator[Any]:
+) -> Iterator[StoredChunk]:
     """
     Source that watches a directory and processes file changes into a vector database and full-text index.
 
@@ -296,13 +319,18 @@ def watch_into_vector_db(
 
 
 @register_source("listIntoVectorDB")
+@declare_category(
+    "search",
+    title="Index matching files into a vector database (experimental)",
+    words="glob embed index lancedb whoosh files batch",
+)
 @source()
 def list_into_vector_db(
     source_pattern: Annotated[
         str, "Glob pattern to match files (e.g., '/path/**/*.pdf')"
     ],
     vault_path: Annotated[
-        str,
+        PathStr,
         "Path to LanceDB directory (makevectordatabase-style). Whoosh full-text index stored at vault_path/fulltext_vault",
     ],
     overwrite: Annotated[
@@ -314,12 +342,14 @@ def list_into_vector_db(
     embedding_model: Annotated[
         str | None,
         "Model name for generating embeddings. If None, uses TalkPipe config or default.",
+        EMBEDDING_MODEL_CONFIGURED,
     ] = None,
     embedding_source: Annotated[
         str | None,
         "Source/provider for the embedding model (e.g., 'ollama', 'openai'). If None, uses TalkPipe config or default.",
+        EMBEDDING_SOURCE_CONFIGURED,
     ] = None,
-) -> Iterator[Any]:
+) -> Iterator[StoredChunk]:
     """
     Source that batch processes files matching a glob pattern into a vector database and full-text index.
 

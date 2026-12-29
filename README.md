@@ -337,7 +337,10 @@ reference is in the [Advanced Guide](docs/ADVANCED.md#model-configuration).
 - [Developer Guide](docs/DEVELOPER_GUIDE.md): every source and segment the
   vault registers (`indexFolder`, `watchFolders`, `folderChanges`,
   `vaultSearch`, `vaultChat`, …) with Python and ChatterLang examples, recipes
-  for pipelines of your own, the Python helpers, and contributing.
+  for pipelines of your own, the Python helpers, and contributing. The same
+  components appear in TalkPipe's desktop workflow builder, the ChatterLang
+  Composer, with five starter recipes
+  ([In the ChatterLang Composer](docs/DEVELOPER_GUIDE.md#in-the-chatterlang-composer)).
 - [Agent retrieval developer's guide](docs/AGENT_RETRIEVAL.md): the agent's
   tools, and using them in your own application.
 

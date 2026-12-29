@@ -44,6 +44,7 @@ has a relevant section, update that section rather than creating a new one.
     test the examples by running them.
 - When writing documentation for segments or sources, do not document the parameters.
 - When writing new sources or segments, use Annotated in the parameter lists to explain the type and purpose of each parameter.
+- Every source and segment declares what it is for and what it takes and emits (`@declare_category`, and `@declare_io` with a signature from `src/talkpipe_vault/pipelines/declared.py`), so it works in talkpipe's ChatterLang Composer. A test fails for one without them. After changing what a component emits, run `TALKPIPE_CHECK_SIGNATURES=1 pytest`.
 - When writing a report or script that is not intended to be part of the repository, prefix the filename with "NOCOMMIT_".
 
 

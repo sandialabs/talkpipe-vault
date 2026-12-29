@@ -9,11 +9,15 @@ from typing import Annotated, Any
 from talkpipe.chatterlang import register_segment
 from talkpipe.llm.chat import LLMPrompt
 from talkpipe.pipe.basic import AbstractFieldSegment, ToDict, fillTemplate
+from talkpipe.pipe.category import declare_category
+from talkpipe.pipe.check import declare_check
 from talkpipe.pipe.core import AbstractSegment
+from talkpipe.pipe.signature import declare_io
 from talkpipe.pipelines.basic_rag import AppendRAGSources, ConstructRAGPrompt
 from talkpipe.pipelines.vector_databases import SearchVectorDatabaseSegment
 
 from . import retrieval_filter
+from .checks import CHAT_PARAMS, check_vault_and_chat
 from .config import (
     DEFAULT_VECTOR_TABLE_NAME,
     RAG_PROMPT_DIRECTIVE,
@@ -23,6 +27,14 @@ from .config import (
     get_retrieval_template,
     get_vector_db_path,
     resolve_embedding_config,
+)
+from .declared import (
+    CHAT_MODEL_CONFIGURED,
+    CHAT_SOURCE_CONFIGURED,
+    EMBEDDING_MODEL_CONFIGURED,
+    EMBEDDING_SOURCE_CONFIGURED,
+    VaultPath,
+    vault_chat_io,
 )
 from .keyword_search import ExtractSearchKeywords
 from .search_results import (
@@ -35,6 +47,13 @@ from .vault_search import VaultSearch, VaultTextSearch
 
 
 @register_segment("vaultChat")
+@declare_category(
+    "search",
+    title="Answer from a vault",
+    words="rag question ask documents sources chat folder",
+)
+@declare_check(check_vault_and_chat, depends_on=CHAT_PARAMS)
+@declare_io(vault_chat_io)
 class VaultChat(_SearchesVaultPaths, AbstractFieldSegment):
     """
     Segment that provides RAG-based conversational AI using vault contents.
@@ -58,7 +77,7 @@ class VaultChat(_SearchesVaultPaths, AbstractFieldSegment):
     def __init__(
         self,
         vault_path: Annotated[
-            str | list[str],
+            VaultPath,
             "Vault path (LanceDB created by makevectordatabase), or a folder "
             "with a folder-mode index; a list searches them together",
         ],
@@ -74,18 +93,22 @@ class VaultChat(_SearchesVaultPaths, AbstractFieldSegment):
         embedding_model: Annotated[
             str | None,
             "Model name for generating embeddings. If None, uses TalkPipe config or default.",
+            EMBEDDING_MODEL_CONFIGURED,
         ] = None,
         embedding_source: Annotated[
             str | None,
             "Source/provider for the embedding model (e.g., 'ollama', 'openai'). If None, uses TalkPipe config or default.",
+            EMBEDDING_SOURCE_CONFIGURED,
         ] = None,
         chat_model: Annotated[
             str | None,
             "Model name for chat/completion. If None, uses TalkPipe config or default.",
+            CHAT_MODEL_CONFIGURED,
         ] = None,
         chat_source: Annotated[
             str | None,
             "Source/provider for the chat model (e.g., 'ollama', 'openai'). If None, uses TalkPipe config or default.",
+            CHAT_SOURCE_CONFIGURED,
         ] = None,
         limit: Annotated[
             int | None,
